@@ -52,12 +52,15 @@ type System {
     processes(limit: Int = 0, sortBy: ProcessSortMethod = MEMORY): [Process!]!
     processByPid(pid: Int!): Process
     memory: Memory!
-    # What the operating system's package manager reports as installed. Re-read once a day
-    # (softwareUpdates.checkIntervalHours), and not available while the agent runs in a container
+    # What the operating system's package manager reports as installed, or the plugins on Unraid.
+    # Re-read once a day (softwareUpdates.checkIntervalHours). Not available while the agent runs in
+    # a container, except on Unraid with /boot/config/plugins mounted
     installedApplications: InstalledApplicationsInfo!
     # Updates the package manager already knows about. The agent never refreshes the package index
     # itself, so these are as current as the host's last refresh (apt update), see lastChecked.
-    # Listed on Linux; macOS and Windows report SoftwareUpdatesUnavailable
+    # On Unraid the agent asks each plugin's pluginURL for its latest version instead. Listed on
+    # Linux and Unraid; macOS and Windows report SoftwareUpdatesUnavailable. The operating system's
+    # own release is OperatingSystem.update
     softwareUpdates: SoftwareUpdatesInfo!
 }
 
@@ -159,6 +162,24 @@ type OperatingSystem {
     manufacturer: String!
     family: String!
     versionInfo: OperatingSystemVersion!
+    # Whether a newer release of the operating system itself is out. Checked once a day
+    # (softwareUpdates.checkIntervalHours), only on Unraid so far
+    update: OperatingSystemUpdateInfo!
+}
+
+union OperatingSystemUpdateInfo = OperatingSystemUpdateChecked | OperatingSystemUpdateUnavailable
+
+type OperatingSystemUpdateChecked {
+    installedVersion: String!
+    latestVersion: String!
+    isUpdateAvailable: Boolean!
+    releaseNotesUrl: String
+    checkedAt: Instant!
+}
+
+type OperatingSystemUpdateUnavailable {
+    reason: String!
+    isDisabled: Boolean
 }
 
 type OperatingSystemVersion {

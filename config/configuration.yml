@@ -194,7 +194,8 @@ updateCheck:
   repo: monitee-agent
 # installed applications and the updates their package manager knows about, read from the host.
 # Updates are listed on Linux, as of the package manager's last refresh of its index (apt update),
-# and not when the agent runs in a container
+# and not when the agent runs in a container. On Unraid the plugins are listed instead, and the
+# agent asks releases.unraid.net and each plugin's pluginURL for newer versions
 softwareUpdates:
   enabled: true
   checkIntervalHours: 24

@@ -195,6 +195,7 @@ task jibJvm(type: com.google.cloud.tools.jib.gradle.BuildImageTask) {
 }
 
 shadowJar {
+    zip64 true
     mergeServiceFiles()
     // dnsjava declares this provider from a class it only ships under META-INF/versions/18, which
     // a jar without Multi-Release cannot load, so the first hostname lookup dies. The provider

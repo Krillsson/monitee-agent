@@ -1,5 +1,6 @@
 ### Unreleased
 
+- Feature: on Unraid, `operatingSystem.update` reports a newer Unraid release and the plugins are listed with their updates, with `OPERATING_SYSTEM_UPDATE_AVAILABLE` and `UPDATES_AVAILABLE` monitors.
 - Feature: `system.installedApplications` and `system.softwareUpdates` list installed packages and the updates their package manager knows about, with a `SECURITY_UPDATES_AVAILABLE` monitor.
 
 ### 0.51.1

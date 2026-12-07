@@ -3,6 +3,8 @@ package com.krillsson.sysapi.softwareupdates
 import com.krillsson.sysapi.Threads
 import com.krillsson.sysapi.config.YAMLConfigFile
 import com.krillsson.sysapi.core.domain.system.Platform
+import com.krillsson.sysapi.softwareupdates.unraid.UnraidHost
+import com.krillsson.sysapi.softwareupdates.unraid.UnraidPluginSoftware
 import com.krillsson.sysapi.util.logger
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Service
@@ -16,6 +18,8 @@ class InstalledSoftwareService(
     private val operatingSystem: OperatingSystem,
     private val platform: Platform,
     private val containerDetector: ContainerDetector,
+    private val unraidHost: UnraidHost,
+    private val unraidPluginSoftware: UnraidPluginSoftware,
     private val clock: Clock,
     yamlConfigFile: YAMLConfigFile
 ) {
@@ -29,6 +33,8 @@ class InstalledSoftwareService(
             "Listing installed software is currently disabled. You can change this in the configuration.yml"
         const val CONTAINER_REASON =
             "Installed software can't be listed while the agent runs in a container, since it would list the container's packages instead of the host's"
+        const val UNRAID_PLUGINS_NOT_MOUNTED_REASON =
+            "Mount /boot/config/plugins read-only into the container to list the Unraid plugins"
     }
 
     private val logger by logger()
@@ -41,6 +47,8 @@ class InstalledSoftwareService(
 
     fun status(): Status = when {
         !config.enabled -> Status.Unavailable(DISABLED_REASON, isDisabled = true)
+        unraidHost.isUnraid() && !unraidHost.canReadPlugins() -> Status.Unavailable(UNRAID_PLUGINS_NOT_MOUNTED_REASON, isDisabled = false)
+        unraidHost.isUnraid() -> Status.Available(latest ?: refresh())
         containerDetector.isInContainer() -> Status.Unavailable(CONTAINER_REASON, isDisabled = false)
         else -> Status.Available(latest ?: refresh())
     }
@@ -60,6 +68,7 @@ class InstalledSoftwareService(
         val current = latest
         return when {
             current != null && current.checkedAt.plus(interval).isAfter(clock.instant()) -> current
+            unraidHost.isUnraid() -> unraidPluginSoftware.read(clock.instant()).also { latest = it }
             else -> read().also { latest = it }
         }
     }
