@@ -20,7 +20,8 @@ class MonitorMetricsTest {
         Monitor.Type.PROCESS_MEMORY_SPACE,
         Monitor.Type.PROCESS_CPU_LOAD,
         Monitor.Type.PROCESS_EXISTS,
-        Monitor.Type.UNRAID_VM_RUNNING
+        Monitor.Type.UNRAID_VM_RUNNING,
+        Monitor.Type.SECURITY_UPDATES_AVAILABLE
     )
 
     @ParameterizedTest

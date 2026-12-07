@@ -4,6 +4,11 @@ import com.krillsson.sysapi.core.monitoring.monitors.UnraidVmRunningMonitor
 import com.krillsson.sysapi.proxmox.ProxmoxGuestStatus
 import com.krillsson.sysapi.proxmox.ProxmoxService
 import com.krillsson.sysapi.proxmox.guest
+import com.krillsson.sysapi.softwareupdates.InstalledSoftwareService
+import com.krillsson.sysapi.softwareupdates.UpdateClassification
+import com.krillsson.sysapi.softwareupdates.listedUpdates
+import com.krillsson.sysapi.softwareupdates.softwareUpdate
+import com.krillsson.sysapi.core.monitoring.monitors.SecurityUpdatesAvailableMonitor
 import com.krillsson.sysapi.unraid.HOME_ASSISTANT_UUID
 import com.krillsson.sysapi.unraid.UnraidVm
 import com.krillsson.sysapi.unraid.UnraidVmService
@@ -26,6 +31,7 @@ class MonitorInputCreatorTest {
 
     private val proxmoxService = mockk<ProxmoxService>()
     private val unraidVmService = mockk<UnraidVmService>()
+    private val installedSoftwareService = mockk<InstalledSoftwareService>()
     private val creator = MonitorInputCreator(
         metrics = mockk(),
         containerService = mockk(),
@@ -35,7 +41,8 @@ class MonitorInputCreatorTest {
         containerUpdateChecker = mockk(),
         storagePoolService = mockk(),
         proxmoxService = proxmoxService,
-        unraidVmService = unraidVmService
+        unraidVmService = unraidVmService,
+        installedSoftwareService = installedSoftwareService
     )
 
     private fun inputCreator() = MonitorInputCreator(
@@ -47,7 +54,8 @@ class MonitorInputCreatorTest {
         containerUpdateChecker = mockk(relaxed = true),
         storagePoolService = mockk(relaxed = true),
         proxmoxService = proxmoxService,
-        unraidVmService = unraidVmService
+        unraidVmService = unraidVmService,
+        installedSoftwareService = installedSoftwareService
     )
 
     private val unraidVmMonitor = UnraidVmRunningMonitor(
@@ -126,5 +134,51 @@ class MonitorInputCreatorTest {
         // Then
         vms.shouldBeNull()
         verify(exactly = 0) { unraidVmService.monitorableVms() }
+    }
+
+    @Test
+    fun `offers the host's security updates to monitor with whether any are pending`() {
+        // Given
+        every { installedSoftwareService.listedUpdates() } returns listedUpdates(
+            softwareUpdate("openssl"),
+            softwareUpdate("curl", classification = UpdateClassification.OTHER)
+        )
+
+        // When
+        val item = creator.getMonitorableItemForType(Monitor.Type.SECURITY_UPDATES_AVAILABLE).single()
+
+        // Then
+        (item.id to item.currentValue) shouldBe (null to false.toConditionalValue())
+        item.description shouldBe "1 of 2 available updates are security updates"
+    }
+
+    @Test
+    fun `offers no security update monitor where updates can't be listed`() {
+        // Given
+        every { installedSoftwareService.listedUpdates() } returns null
+
+        // When
+        val items = creator.getMonitorableItemForType(Monitor.Type.SECURITY_UPDATES_AVAILABLE)
+
+        // Then
+        items shouldBe emptyList()
+    }
+
+    @Test
+    fun `reads the updates only for a security update monitor`() {
+        // Given
+        val updates = listedUpdates(softwareUpdate())
+        every { installedSoftwareService.listedUpdates() } returns updates
+        val monitor = SecurityUpdatesAvailableMonitor(UUID.randomUUID(), MonitorConfig(null, true.toConditionalValue(), Duration.ZERO))
+        val creator = inputCreator()
+
+        // When
+        val withoutMonitor = creator.createInput(emptyList()).softwareUpdates
+        val withMonitor = creator.createInput(listOf(monitor)).softwareUpdates
+
+        // Then
+        withoutMonitor.shouldBeNull()
+        withMonitor shouldBe updates
+        verify(exactly = 1) { installedSoftwareService.listedUpdates() }
     }
 }

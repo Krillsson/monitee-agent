@@ -10,6 +10,7 @@
 - Fix: `input` on `monitorableItemsForType` is required.
 - Fix: S.M.A.R.T health no longer reports hard disks as SSDs or new SSDs as 100% worn out.
 - Fix: S.M.A.R.T data, systemd services and journal logs are available on native images.
+- Feature: `system.installedApplications` and `system.softwareUpdates` list installed packages and the updates their package manager knows about, with a `SECURITY_UPDATES_AVAILABLE` monitor.
 
 ### 0.51.1
 
