@@ -2,6 +2,7 @@ package com.krillsson.sysapi.graphql.domain
 
 import com.krillsson.sysapi.softwareupdates.InstalledApplication
 import com.krillsson.sysapi.softwareupdates.InstalledSoftwareService
+import com.krillsson.sysapi.softwareupdates.OperatingSystemUpdateService
 import com.krillsson.sysapi.softwareupdates.PendingUpdates
 import com.krillsson.sysapi.softwareupdates.SoftwareUpdate
 import java.time.Instant
@@ -42,4 +43,30 @@ fun InstalledSoftwareService.Status.asSoftwareUpdatesInfo(): SoftwareUpdatesInfo
     }
 
     is InstalledSoftwareService.Status.Unavailable -> SoftwareUpdatesUnavailable(reason, isDisabled)
+}
+
+sealed interface OperatingSystemUpdateInfo
+data class OperatingSystemUpdateChecked(
+    val installedVersion: String,
+    val latestVersion: String,
+    val isUpdateAvailable: Boolean,
+    val releaseNotesUrl: String?,
+    val checkedAt: Instant
+) : OperatingSystemUpdateInfo
+
+data class OperatingSystemUpdateUnavailable(
+    val reason: String,
+    val isDisabled: Boolean
+) : OperatingSystemUpdateInfo
+
+fun OperatingSystemUpdateService.Status.asOperatingSystemUpdateInfo(): OperatingSystemUpdateInfo = when (this) {
+    is OperatingSystemUpdateService.Status.Checked -> OperatingSystemUpdateChecked(
+        update.installedVersion,
+        update.latestVersion,
+        update.isUpdateAvailable,
+        update.releaseNotesUrl,
+        update.checkedAt
+    )
+
+    is OperatingSystemUpdateService.Status.Unavailable -> OperatingSystemUpdateUnavailable(reason, isDisabled)
 }

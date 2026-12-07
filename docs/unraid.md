@@ -108,6 +108,10 @@ The agent can list, start and stop the VMs on the server and watch whether they 
 unraid-api apikey --create --name monitee-agent --description "Monitee agent" --permissions "vms:read_any,vms:update_any" --json
 ```
 
+## Updates
+
+The agent checks once a day for a newer Unraid release and for plugin updates. For the plugins, add a path to the container that maps `/boot/config/plugins` to `/boot/config/plugins`, read-only.
+
 Now you are ready to proceed to next step
 
 **Connect App to Server**

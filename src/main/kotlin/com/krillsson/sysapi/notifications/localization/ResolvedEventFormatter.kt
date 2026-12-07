@@ -42,6 +42,8 @@ class ResolvedEventFormatter(
                 Monitor.Type.PROXMOX_GUEST_MEMORY_USED -> "Proxmox guest memory usage back to normal on $serverName"
                 Monitor.Type.UNRAID_VM_RUNNING -> "Unraid VM running again on $serverName"
                 Monitor.Type.SECURITY_UPDATES_AVAILABLE -> "Security updates installed on $serverName"
+                Monitor.Type.UPDATES_AVAILABLE -> "Updates installed on $serverName"
+                Monitor.Type.OPERATING_SYSTEM_UPDATE_AVAILABLE -> "Operating system updated on $serverName"
                 Monitor.Type.PROCESS_MEMORY_SPACE -> "Process memory usage back to normal on $serverName"
                 Monitor.Type.PROCESS_CPU_LOAD -> "Process CPU usage back to normal on $serverName"
                 Monitor.Type.PROCESS_EXISTS -> "Process running again on $serverName"
@@ -155,6 +157,8 @@ class ResolvedEventFormatter(
                     formattedDuration
                 )
                 Monitor.Type.SECURITY_UPDATES_AVAILABLE -> "Security updates are $formattedValue after $formattedDuration"
+                Monitor.Type.UPDATES_AVAILABLE -> "Updates are $formattedValue after $formattedDuration"
+                Monitor.Type.OPERATING_SYSTEM_UPDATE_AVAILABLE -> "The new operating system release is $formattedValue after $formattedDuration"
                 Monitor.Type.UNRAID_VM_RUNNING -> unraidEventFormatter.formatVmRunningResolvedDescription(
                     monitoredItemId,
                     formattedValue,

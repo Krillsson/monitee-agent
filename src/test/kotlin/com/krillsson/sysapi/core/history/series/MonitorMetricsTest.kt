@@ -21,7 +21,9 @@ class MonitorMetricsTest {
         Monitor.Type.PROCESS_CPU_LOAD,
         Monitor.Type.PROCESS_EXISTS,
         Monitor.Type.UNRAID_VM_RUNNING,
-        Monitor.Type.SECURITY_UPDATES_AVAILABLE
+        Monitor.Type.SECURITY_UPDATES_AVAILABLE,
+        Monitor.Type.UPDATES_AVAILABLE,
+        Monitor.Type.OPERATING_SYSTEM_UPDATE_AVAILABLE
     )
 
     @ParameterizedTest

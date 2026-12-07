@@ -5,6 +5,10 @@ import com.krillsson.sysapi.proxmox.ProxmoxGuestStatus
 import com.krillsson.sysapi.proxmox.ProxmoxService
 import com.krillsson.sysapi.proxmox.guest
 import com.krillsson.sysapi.softwareupdates.InstalledSoftwareService
+import com.krillsson.sysapi.softwareupdates.OperatingSystemUpdate
+import com.krillsson.sysapi.softwareupdates.OperatingSystemUpdateService
+import com.krillsson.sysapi.core.monitoring.monitors.OperatingSystemUpdateAvailableMonitor
+import com.krillsson.sysapi.core.monitoring.monitors.UpdatesAvailableMonitor
 import com.krillsson.sysapi.softwareupdates.UpdateClassification
 import com.krillsson.sysapi.softwareupdates.listedUpdates
 import com.krillsson.sysapi.softwareupdates.softwareUpdate
@@ -32,6 +36,7 @@ class MonitorInputCreatorTest {
     private val proxmoxService = mockk<ProxmoxService>()
     private val unraidVmService = mockk<UnraidVmService>()
     private val installedSoftwareService = mockk<InstalledSoftwareService>()
+    private val operatingSystemUpdateService = mockk<OperatingSystemUpdateService>()
     private val creator = MonitorInputCreator(
         metrics = mockk(),
         containerService = mockk(),
@@ -42,7 +47,8 @@ class MonitorInputCreatorTest {
         storagePoolService = mockk(),
         proxmoxService = proxmoxService,
         unraidVmService = unraidVmService,
-        installedSoftwareService = installedSoftwareService
+        installedSoftwareService = installedSoftwareService,
+        operatingSystemUpdateService = operatingSystemUpdateService
     )
 
     private fun inputCreator() = MonitorInputCreator(
@@ -55,7 +61,8 @@ class MonitorInputCreatorTest {
         storagePoolService = mockk(relaxed = true),
         proxmoxService = proxmoxService,
         unraidVmService = unraidVmService,
-        installedSoftwareService = installedSoftwareService
+        installedSoftwareService = installedSoftwareService,
+        operatingSystemUpdateService = operatingSystemUpdateService
     )
 
     private val unraidVmMonitor = UnraidVmRunningMonitor(
@@ -180,5 +187,53 @@ class MonitorInputCreatorTest {
         withoutMonitor.shouldBeNull()
         withMonitor shouldBe updates
         verify(exactly = 1) { installedSoftwareService.listedUpdates() }
+    }
+
+    @Test
+    fun `offers any pending update to monitor`() {
+        // Given
+        every { installedSoftwareService.listedUpdates() } returns listedUpdates(softwareUpdate(classification = UpdateClassification.UNKNOWN))
+
+        // When
+        val item = creator.getMonitorableItemForType(Monitor.Type.UPDATES_AVAILABLE).single()
+
+        // Then
+        (item.id to item.currentValue) shouldBe (null to false.toConditionalValue())
+    }
+
+    @Test
+    fun `offers the operating system update to monitor only once it has been checked`() {
+        // Given
+        val update = OperatingSystemUpdate("7.1.4", "7.4.1", isUpdateAvailable = true, releaseNotesUrl = null, checkedAt = START_OF_TIME)
+        every { operatingSystemUpdateService.checkedUpdate() } returnsMany listOf(update, null)
+
+        // When
+        val checked = creator.getMonitorableItemForType(Monitor.Type.OPERATING_SYSTEM_UPDATE_AVAILABLE)
+        val unchecked = creator.getMonitorableItemForType(Monitor.Type.OPERATING_SYSTEM_UPDATE_AVAILABLE)
+
+        // Then
+        checked.single().description shouldBe "7.1.4 installed, 7.4.1 is the latest"
+        checked.single().currentValue shouldBe false.toConditionalValue()
+        unchecked shouldBe emptyList()
+    }
+
+    @Test
+    fun `hands the updates to an updates monitor and the release to an operating system monitor`() {
+        // Given
+        val updates = listedUpdates(softwareUpdate())
+        val release = OperatingSystemUpdate("7.1.4", "7.1.4", isUpdateAvailable = false, releaseNotesUrl = null, checkedAt = START_OF_TIME)
+        every { installedSoftwareService.listedUpdates() } returns updates
+        every { operatingSystemUpdateService.checkedUpdate() } returns release
+        val config = MonitorConfig<MonitoredValue.ConditionalValue>(null, true.toConditionalValue(), Duration.ZERO)
+        val creator = inputCreator()
+
+        // When
+        val input = creator.createInput(
+            listOf(UpdatesAvailableMonitor(UUID.randomUUID(), config), OperatingSystemUpdateAvailableMonitor(UUID.randomUUID(), config))
+        )
+
+        // Then
+        input.softwareUpdates shouldBe updates
+        input.operatingSystemUpdate shouldBe release
     }
 }
