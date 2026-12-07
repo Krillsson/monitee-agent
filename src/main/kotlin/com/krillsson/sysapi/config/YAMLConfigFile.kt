@@ -35,6 +35,7 @@ data class YAMLConfigFile(
     val notifications: NotificationsConfiguration = NotificationsConfiguration(),
     val mqtt: MqttConfiguration = MqttConfiguration(),
     val updateCheck: UpdateCheckConfiguration = UpdateCheckConfiguration(),
+    val softwareUpdates: SoftwareUpdatesConfiguration = SoftwareUpdatesConfiguration(),
     val docker: DockerConfiguration = DockerConfiguration(),
     val smart: SmartConfig = SmartConfig(),
     val forwardHttpToHttps: Boolean,

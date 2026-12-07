@@ -192,6 +192,12 @@ updateCheck:
   address: https://api.github.com
   user: krillsson
   repo: monitee-agent
+# installed applications and the updates their package manager knows about, read from the host.
+# Updates are listed on Linux, as of the package manager's last refresh of its index (apt update),
+# and not when the agent runs in a container
+softwareUpdates:
+  enabled: true
+  checkIntervalHours: 24
 notifications:
   # serverName: MyServer
   ntfy:

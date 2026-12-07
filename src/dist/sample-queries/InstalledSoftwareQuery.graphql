@@ -1,0 +1,49 @@
+query InstalledSoftware {
+    system {
+        softwareUpdates {
+            __typename
+            ... on SoftwareUpdatesAvailable {
+                securityCount
+                lastChecked
+                checkedAt
+                updates {
+                    name
+                    architecture
+                    installedVersion
+                    availableVersion
+                    classification
+                    repository
+                    installedApplication {
+                        name
+                        version
+                    }
+                }
+            }
+            ... on SoftwareUpdatesUnavailable {
+                reason
+                isDisabled
+            }
+        }
+        installedApplications {
+            __typename
+            ... on InstalledApplicationsAvailable {
+                checkedAt
+                applications {
+                    name
+                    version
+                    vendor
+                    architecture
+                    installedAt
+                    update {
+                        availableVersion
+                        classification
+                    }
+                }
+            }
+            ... on InstalledApplicationsUnavailable {
+                reason
+                isDisabled
+            }
+        }
+    }
+}

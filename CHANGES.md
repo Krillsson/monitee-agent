@@ -1,5 +1,7 @@
 ### Unreleased
 
+- Feature: `system.installedApplications` and `system.softwareUpdates` list installed packages and the updates their package manager knows about, with a `SECURITY_UPDATES_AVAILABLE` monitor.
+
 ### 0.51.1
 
 - **Security fix**: every external command (systemctl, smartctl, ping, upsc, journalctl) runs without a shell, and unit names, UPS names, device paths and hosts are checked before they are passed on.

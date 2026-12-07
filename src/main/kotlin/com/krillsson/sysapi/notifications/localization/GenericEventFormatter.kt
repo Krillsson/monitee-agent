@@ -115,6 +115,7 @@ class GenericEventFormatter {
             Monitor.Type.GPU_TEMPERATURE -> "GPU — Temperature"
             Monitor.Type.GPU_UTILIZATION -> "GPU — Load percent"
             Monitor.Type.CONTAINER_UPDATE_AVAILABLE -> "Docker — Container image up to date"
+            Monitor.Type.SECURITY_UPDATES_AVAILABLE -> "Host — No security updates pending"
         }
     }
 }

@@ -52,6 +52,73 @@ type System {
     processes(limit: Int = 0, sortBy: ProcessSortMethod = MEMORY): [Process!]!
     processByPid(pid: Int!): Process
     memory: Memory!
+    # What the operating system's package manager reports as installed. Re-read once a day
+    # (softwareUpdates.checkIntervalHours), and not available while the agent runs in a container
+    installedApplications: InstalledApplicationsInfo!
+    # Updates the package manager already knows about. The agent never refreshes the package index
+    # itself, so these are as current as the host's last refresh (apt update), see lastChecked.
+    # Listed on Linux; macOS and Windows report SoftwareUpdatesUnavailable
+    softwareUpdates: SoftwareUpdatesInfo!
+}
+
+union InstalledApplicationsInfo = InstalledApplicationsAvailable | InstalledApplicationsUnavailable
+
+type InstalledApplicationsAvailable {
+    applications: [InstalledApplication!]!
+    # When the agent last read the list
+    checkedAt: Instant!
+}
+
+type InstalledApplicationsUnavailable {
+    reason: String!
+    isDisabled: Boolean
+}
+
+type InstalledApplication {
+    name: String!
+    version: String
+    vendor: String
+    # Set where the package manager records one (dpkg, rpm, apk, pacman). An update belongs to the
+    # installed application with the same name and architecture
+    architecture: String
+    installedAt: Instant
+    # Null when the application is up to date
+    update: SoftwareUpdate
+}
+
+union SoftwareUpdatesInfo = SoftwareUpdatesAvailable | SoftwareUpdatesUnavailable
+
+type SoftwareUpdatesAvailable {
+    updates: [SoftwareUpdate!]!
+    securityCount: Int!
+    # When the package manager last refreshed its index, null if it doesn't record it
+    lastChecked: Instant
+    # When the agent last read the updates
+    checkedAt: Instant!
+}
+
+type SoftwareUpdatesUnavailable {
+    reason: String!
+    isDisabled: Boolean
+}
+
+type SoftwareUpdate {
+    name: String!
+    architecture: String
+    installedVersion: String
+    availableVersion: String
+    # SECURITY on apt when the update comes from a -security suite, and on dnf, FreeBSD pkg and
+    # pkgin from their advisories. UNKNOWN where the package manager doesn't say
+    classification: UpdateClassification!
+    repository: String
+    # Null for a package the upgrade would newly install
+    installedApplication: InstalledApplication
+}
+
+enum UpdateClassification {
+    SECURITY,
+    OTHER,
+    UNKNOWN
 }
 
 enum Platform {

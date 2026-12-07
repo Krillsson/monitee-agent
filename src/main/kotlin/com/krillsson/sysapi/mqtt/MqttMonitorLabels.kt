@@ -38,6 +38,7 @@ object MqttMonitorLabels {
         Monitor.Type.PROXMOX_GUEST_CPU_LOAD -> "Proxmox guest CPU load"
         Monitor.Type.PROXMOX_GUEST_MEMORY_USED -> "Proxmox guest memory"
         Monitor.Type.UNRAID_VM_RUNNING -> "Unraid VM"
+        Monitor.Type.SECURITY_UPDATES_AVAILABLE -> "Security updates"
         Monitor.Type.PROCESS_MEMORY_SPACE -> "Process memory"
         Monitor.Type.PROCESS_CPU_LOAD -> "Process CPU load"
         Monitor.Type.PROCESS_EXISTS -> "Process"

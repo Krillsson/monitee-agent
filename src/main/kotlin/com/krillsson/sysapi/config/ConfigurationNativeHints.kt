@@ -28,6 +28,7 @@ import org.springframework.context.annotation.Configuration
     UnraidConfiguration::class,
     ProcessesConfiguration::class,
     SelfSignedCertificateConfiguration::class,
+    SoftwareUpdatesConfiguration::class,
     UpdateCheckConfiguration::class,
     UpnpIgdConfiguration::class,
     UserConfiguration::class,
