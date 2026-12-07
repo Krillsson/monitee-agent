@@ -75,7 +75,9 @@ fun <E : Enum<E>> Monitor.Type.toEnumEntries(): EnumEntries<E>? =
         Monitor.Type.PROXMOX_GUEST_CPU_LOAD,
         Monitor.Type.PROXMOX_GUEST_MEMORY_USED,
         Monitor.Type.UNRAID_VM_RUNNING,
-        Monitor.Type.SECURITY_UPDATES_AVAILABLE -> null
+        Monitor.Type.SECURITY_UPDATES_AVAILABLE,
+        Monitor.Type.UPDATES_AVAILABLE,
+        Monitor.Type.OPERATING_SYSTEM_UPDATE_AVAILABLE -> null
     }
 
 

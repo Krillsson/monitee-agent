@@ -4,6 +4,9 @@ import com.krillsson.sysapi.config.SoftwareUpdatesConfiguration
 import com.krillsson.sysapi.config.YAMLConfigFile
 import com.krillsson.sysapi.core.domain.system.Platform
 import com.krillsson.sysapi.core.monitoring.MutableClock
+import com.krillsson.sysapi.core.monitoring.START_OF_TIME
+import com.krillsson.sysapi.softwareupdates.unraid.UnraidHost
+import com.krillsson.sysapi.softwareupdates.unraid.UnraidPluginSoftware
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.mockk.every
@@ -21,6 +24,11 @@ class InstalledSoftwareServiceTest {
 
     private val clock = MutableClock()
     private val containerDetector = mockk<ContainerDetector> { every { isInContainer() } returns false }
+    private val unraidHost = mockk<UnraidHost> {
+        every { isUnraid() } returns false
+        every { canReadPlugins() } returns true
+    }
+    private val unraidPluginSoftware = mockk<UnraidPluginSoftware>()
     private val operatingSystem = mockk<OperatingSystem> {
         every { installedApplications } returns listOf(ApplicationInfo("openssl", "3.0.15", "Debian", 0L, mapOf("architecture" to "amd64")))
         every { availableUpdates } returns AvailableUpdates(
@@ -42,6 +50,8 @@ class InstalledSoftwareServiceTest {
         operatingSystem,
         platform,
         containerDetector,
+        unraidHost,
+        unraidPluginSoftware,
         clock,
         mockk<YAMLConfigFile> { every { softwareUpdates } returns config }
     )
@@ -125,5 +135,37 @@ class InstalledSoftwareServiceTest {
 
         // Then
         verify(exactly = 2) { operatingSystem.installedApplications }
+    }
+
+    @Test
+    fun `lists the unraid plugins instead of the container's packages`() {
+        // Given
+        every { containerDetector.isInContainer() } returns true
+        every { unraidHost.isUnraid() } returns true
+        val plugins = installedSoftware(listOf(installedApplication("unassigned.devices", null)), emptyList())
+        every { unraidPluginSoftware.read(START_OF_TIME) } returns plugins
+
+        // When
+        val status = service().status()
+
+        // Then
+        status shouldBe InstalledSoftwareService.Status.Available(plugins)
+        verify(exactly = 0) { operatingSystem.installedApplications }
+    }
+
+    @Test
+    fun `asks for the plugins mount on unraid without it`() {
+        // Given
+        every { unraidHost.isUnraid() } returns true
+        every { unraidHost.canReadPlugins() } returns false
+
+        // When
+        val status = service().status()
+
+        // Then
+        status shouldBe InstalledSoftwareService.Status.Unavailable(
+            InstalledSoftwareService.UNRAID_PLUGINS_NOT_MOUNTED_REASON,
+            isDisabled = false
+        )
     }
 }

@@ -1,5 +1,21 @@
 query InstalledSoftware {
     system {
+        operatingSystem {
+            update {
+                __typename
+                ... on OperatingSystemUpdateChecked {
+                    installedVersion
+                    latestVersion
+                    isUpdateAvailable
+                    releaseNotesUrl
+                    checkedAt
+                }
+                ... on OperatingSystemUpdateUnavailable {
+                    reason
+                    isDisabled
+                }
+            }
+        }
         softwareUpdates {
             __typename
             ... on SoftwareUpdatesAvailable {
