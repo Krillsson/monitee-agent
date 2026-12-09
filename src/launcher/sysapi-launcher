@@ -6,6 +6,7 @@ jvm_args='@JVM_ARGS@'
 native_args='@NATIVE_ARGS@'
 default_runtime='auto'
 native_limitation_exit_code=86
+minimum_java=21
 
 app_home=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd -P)
 runtime_file='config/runtime'
@@ -43,8 +44,25 @@ native_binary() {
     echo "$binary"
 }
 
+java_major() {
+    "$1" -version 2>&1 | sed -n 's/.*version "\([0-9]*\).*/\1/p' | head -n 1
+}
+
+require_java() {
+    if ! command -v "$1" > /dev/null 2>&1; then
+        log "the JVM needs Java $minimum_java or later, but there is no $1 (install one or set JAVA_HOME)"
+        exit 1
+    fi
+    major=$(java_major "$1")
+    if [ -n "$major" ] && [ "$major" -lt "$minimum_java" ]; then
+        log "the JVM needs Java $minimum_java or later, but $(command -v "$1") is Java $major (install a newer one or set JAVA_HOME)"
+        exit 1
+    fi
+}
+
 run_jvm() {
     java="${JAVA_HOME:+$JAVA_HOME/bin/}java"
+    require_java "$java"
     if [ -f "$app_home/lib/sysapi-all.jar" ]; then
         # shellcheck disable=SC2086
         exec "$java" $jvm_args ${JAVA_OPTS:-} -jar "$app_home/lib/sysapi-all.jar" "$@"

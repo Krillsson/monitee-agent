@@ -1,5 +1,7 @@
 ### Unreleased
 
+- Fix: the .deb recommends Java 21+ instead of requiring it, so it no longer breaks apt on Debian 12.
+
 ### 0.51.1
 
 - **Security fix**: every external command (systemctl, smartctl, ping, upsc, journalctl) runs without a shell, and unit names, UPS names, device paths and hosts are checked before they are passed on.
