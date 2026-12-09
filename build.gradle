@@ -1,4 +1,5 @@
 import com.github.jengelman.gradle.plugins.shadow.transformers.PropertiesFileTransformer
+import org.redline_rpm.header.Flags
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 buildscript {
@@ -313,7 +314,7 @@ ospackage {
     user 'root'
     permissionGroup 'root'
 
-    recommends('openjdk-21-jre-headless').or('java-runtime-headless')
+    recommends('openjdk-21-jre-headless').or('java-runtime-headless', "21", Flags.GREATER | Flags.EQUAL)
 
     requires('daemon')
 }
