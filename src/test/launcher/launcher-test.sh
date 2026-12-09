@@ -16,7 +16,7 @@ failures=0
 
 setup() {
     app="$work/app"
-    rm -rf "${work:?}/app" "${work:?}/bin" "${work:?}/calls"
+    rm -rf "${work:?}/app" "${work:?}/bin" "${work:?}/calls" "${work:?}/jdk"
     mkdir -p "$app/lib" "$app/native/linux-amd64" "$work/bin" "$work/calls"
     touch "$app/lib/sysapi-all.jar"
     sed -e "s|@VERSION@|1.2.3|" -e "s|@JVM_ARGS@|-Xmx64m|" -e "s|@NATIVE_ARGS@|-Xmx32m|" \
@@ -28,6 +28,10 @@ case "$1" in -s) echo "${FAKE_OS:-Linux}" ;; -m) echo "${FAKE_ARCH:-x86_64}" ;; 
 FAKE
     cat > "$work/bin/java" <<FAKE
 #!/bin/sh
+if [ "\$1" = -version ]; then
+    echo "\${FAKE_JAVA_VERSION_LINE:-openjdk version \"21.0.5\" 2024-10-15}" >&2
+    exit 0
+fi
 printf '%s\n' "\$*" > "$work/calls/jvm"
 printf '%s\n' "\${SYSAPI_NATIVE_DISABLED_FILE:-}" > "$work/calls/jvm-disabled-file"
 exit "\${FAKE_JVM_EXIT:-0}"
@@ -78,7 +82,7 @@ run_case() {
     current="$1"
     shift
     rm -rf "$work/data" "$work/config"
-    unset FAKE_JAVA_HOME SYSAPI_RUNTIME FAKE_PROBE FAKE_NATIVE FAKE_NATIVE_EXIT FAKE_JVM_EXIT FAKE_ARCH FAKE_OS
+    unset FAKE_JAVA_HOME FAKE_JAVA_VERSION_LINE SYSAPI_RUNTIME FAKE_PROBE FAKE_NATIVE FAKE_NATIVE_EXIT FAKE_JVM_EXIT FAKE_ARCH FAKE_OS
     "$@"
 }
 
@@ -311,6 +315,40 @@ case_jib_image_runs_the_main_class() {
     export SYSAPI_RUNTIME=jvm
     launch
     check "uses the jib classpath file" 'grep -q -- "-cp @$app/jib-classpath-file com.example.Main" "$work/calls/jvm"'
+}
+
+case_java_older_than_21_is_refused() {
+    for line in 'openjdk version "17.0.13" 2024-10-15' 'java version "1.8.0_431"'; do
+        setup
+        export SYSAPI_RUNTIME=jvm FAKE_JAVA_VERSION_LINE="$line"
+        launch
+        check "exits 1 for $line" '[ "$status" = 1 ]'
+        check "does not start the JVM for $line" '! ran_jvm'
+        check "says Java 21 is needed for $line" 'grep -q "needs Java 21 or later" "$work/calls/output"'
+    done
+}
+
+case_java_newer_than_21_runs() {
+    setup
+    export SYSAPI_RUNTIME=jvm FAKE_JAVA_VERSION_LINE='openjdk version "25-ea" 2025-09-16'
+    launch
+    check "runs the JVM" ran_jvm
+}
+
+case_unreadable_java_version_still_runs() {
+    setup
+    export SYSAPI_RUNTIME=jvm FAKE_JAVA_VERSION_LINE='something unexpected'
+    launch
+    check "runs the JVM" ran_jvm
+}
+
+case_missing_java_is_reported() {
+    setup
+    mkdir -p "$work/jdk/bin"
+    export FAKE_JAVA_HOME="$work/jdk" FAKE_ARCH=armv7l
+    launch
+    check "exits 1" '[ "$status" = 1 ]'
+    check "names the missing java" 'grep -q "there is no $work/jdk/bin/java" "$work/calls/output"'
 }
 
 for test_case in $(declare -F | awk '{print $3}' | grep '^case_'); do
