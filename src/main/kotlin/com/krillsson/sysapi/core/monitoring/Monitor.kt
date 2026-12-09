@@ -45,7 +45,10 @@ abstract class Monitor<out T : MonitoredValue> {
         PROXMOX_GUEST_RUNNING(ValueType.Conditional),
         PROXMOX_GUEST_CPU_LOAD(ValueType.Fractional),
         PROXMOX_GUEST_MEMORY_USED(ValueType.Numerical),
-        UNRAID_VM_RUNNING(ValueType.Conditional)
+        UNRAID_VM_RUNNING(ValueType.Conditional),
+        SECURITY_UPDATES_AVAILABLE(ValueType.Conditional),
+        UPDATES_AVAILABLE(ValueType.Conditional),
+        OPERATING_SYSTEM_UPDATE_AVAILABLE(ValueType.Conditional)
     }
 
     enum class ValueType {

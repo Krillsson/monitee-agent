@@ -89,6 +89,11 @@ object NotificationEmoji {
 
         Monitor.Type.EXTERNAL_IP_CHANGED -> Emoji("📍", "round_pushpin")
 
+        Monitor.Type.SECURITY_UPDATES_AVAILABLE -> Emoji("🛡️", "shield")
+
+        Monitor.Type.UPDATES_AVAILABLE,
+        Monitor.Type.OPERATING_SYSTEM_UPDATE_AVAILABLE -> Emoji("📦", "package")
+
         Monitor.Type.UPS_OPERATING_NORMALLY,
         Monitor.Type.UPS_LOAD_PERCENTAGE,
         Monitor.Type.UPS_LOAD_WATT -> Emoji("🔋", "battery")

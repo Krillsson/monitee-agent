@@ -178,6 +178,21 @@ class MonitorFactory(private val clock: Clock) {
                 config as MonitorConfig<MonitoredValue.NumericalValue>
             )
 
+            Monitor.Type.UPDATES_AVAILABLE -> UpdatesAvailableMonitor(
+                id,
+                config as MonitorConfig<MonitoredValue.ConditionalValue>
+            )
+
+            Monitor.Type.OPERATING_SYSTEM_UPDATE_AVAILABLE -> OperatingSystemUpdateAvailableMonitor(
+                id,
+                config as MonitorConfig<MonitoredValue.ConditionalValue>
+            )
+
+            Monitor.Type.SECURITY_UPDATES_AVAILABLE -> SecurityUpdatesAvailableMonitor(
+                id,
+                config as MonitorConfig<MonitoredValue.ConditionalValue>
+            )
+
             Monitor.Type.UNRAID_VM_RUNNING -> UnraidVmRunningMonitor(
                 id,
                 config as MonitorConfig<MonitoredValue.ConditionalValue>

@@ -33,6 +33,10 @@ import com.krillsson.sysapi.proxmox.ProxmoxGuest
 import com.krillsson.sysapi.proxmox.ProxmoxGuestStatus
 import com.krillsson.sysapi.proxmox.ProxmoxService
 import com.krillsson.sysapi.smart.HealthStatus
+import com.krillsson.sysapi.softwareupdates.InstalledSoftwareService
+import com.krillsson.sysapi.softwareupdates.OperatingSystemUpdate
+import com.krillsson.sysapi.softwareupdates.OperatingSystemUpdateService
+import com.krillsson.sysapi.softwareupdates.PendingUpdates
 import com.krillsson.sysapi.storagepool.StoragePool
 import com.krillsson.sysapi.storagepool.StoragePoolService
 import com.krillsson.sysapi.unraid.UnraidVm
@@ -58,6 +62,8 @@ class MonitorInputCreator(
     private val storagePoolService: StoragePoolService,
     private val proxmoxService: ProxmoxService,
     private val unraidVmService: UnraidVmService,
+    private val installedSoftwareService: InstalledSoftwareService,
+    private val operatingSystemUpdateService: OperatingSystemUpdateService,
 ) {
 
     companion object {
@@ -109,6 +115,11 @@ class MonitorInputCreator(
 
     private val containerUpdateTypes = listOf<Monitor.Type>(
         Monitor.Type.CONTAINER_UPDATE_AVAILABLE
+    )
+
+    private val softwareUpdateTypes = listOf(
+        Monitor.Type.SECURITY_UPDATES_AVAILABLE,
+        Monitor.Type.UPDATES_AVAILABLE
     )
 
     private val proxmoxGuestTypes = listOf(
@@ -184,6 +195,8 @@ class MonitorInputCreator(
         val storagePools = storagePoolService.pools()
         val proxmoxGuests = if (activeTypes.any { proxmoxGuestTypes.contains(it.type) }) proxmoxService.snapshot()?.guests else null
         val unraidVms = if (activeTypes.any { it.type == Monitor.Type.UNRAID_VM_RUNNING }) unraidVmService.monitorableVms() else null
+        val softwareUpdates = if (activeTypes.any { softwareUpdateTypes.contains(it.type) }) installedSoftwareService.listedUpdates() else null
+        val operatingSystemUpdate = if (activeTypes.any { it.type == Monitor.Type.OPERATING_SYSTEM_UPDATE_AVAILABLE }) operatingSystemUpdateService.checkedUpdate() else null
         return MonitorInput(
             load,
             containers,
@@ -194,7 +207,9 @@ class MonitorInputCreator(
             storagePools,
             checkCertificateResults,
             proxmoxGuests,
-            unraidVms
+            unraidVms,
+            softwareUpdates,
+            operatingSystemUpdate
         )
     }
 
@@ -334,6 +349,9 @@ class MonitorInputCreator(
                 }
 
                 Monitor.Type.EXTERNAL_IP_CHANGED -> getMonitorableItemForType(monitor.type).first()
+                Monitor.Type.SECURITY_UPDATES_AVAILABLE,
+                Monitor.Type.UPDATES_AVAILABLE,
+                Monitor.Type.OPERATING_SYSTEM_UPDATE_AVAILABLE -> getMonitorableItemForType(monitor.type).firstOrNull()
                 Monitor.Type.CPU_LOAD -> getMonitorableItemForType(monitor.type).first()
                 Monitor.Type.LOAD_AVERAGE_ONE_MINUTE -> getMonitorableItemForType(monitor.type).first()
                 Monitor.Type.LOAD_AVERAGE_FIVE_MINUTES -> getMonitorableItemForType(monitor.type).first()
@@ -592,6 +610,18 @@ class MonitorInputCreator(
                 )
             }
 
+            Monitor.Type.SECURITY_UPDATES_AVAILABLE -> listOfNotNull(
+                installedSoftwareService.listedUpdates()?.let { createSecurityUpdatesAvailableMonitorableItem(it) }
+            )
+
+            Monitor.Type.UPDATES_AVAILABLE -> listOfNotNull(
+                installedSoftwareService.listedUpdates()?.let { createUpdatesAvailableMonitorableItem(it) }
+            )
+
+            Monitor.Type.OPERATING_SYSTEM_UPDATE_AVAILABLE -> listOfNotNull(
+                operatingSystemUpdateService.checkedUpdate()?.let { createOperatingSystemUpdateAvailableMonitorableItem(it) }
+            )
+
             Monitor.Type.WEBSERVER_UP -> {
                 checkService.getAll().map {
                     createCheckUpMonitorableItem(it)
@@ -822,6 +852,33 @@ class MonitorInputCreator(
         maxValue = false.toConditionalValue(),
         currentValue = false.toConditionalValue(),
         type = Monitor.Type.EXTERNAL_IP_CHANGED
+    )
+
+    private fun createSecurityUpdatesAvailableMonitorableItem(updates: PendingUpdates.Listed) = MonitorableItem(
+        id = null,
+        name = "Security updates",
+        description = "${updates.securityCount} of ${updates.updates.size} available updates are security updates",
+        maxValue = true.toConditionalValue(),
+        currentValue = (updates.securityCount == 0).toConditionalValue(),
+        type = Monitor.Type.SECURITY_UPDATES_AVAILABLE
+    )
+
+    private fun createUpdatesAvailableMonitorableItem(updates: PendingUpdates.Listed) = MonitorableItem(
+        id = null,
+        name = "Updates",
+        description = "${updates.updates.size} available updates",
+        maxValue = true.toConditionalValue(),
+        currentValue = updates.updates.isEmpty().toConditionalValue(),
+        type = Monitor.Type.UPDATES_AVAILABLE
+    )
+
+    private fun createOperatingSystemUpdateAvailableMonitorableItem(update: OperatingSystemUpdate) = MonitorableItem(
+        id = null,
+        name = "Operating system update",
+        description = "${update.installedVersion} installed, ${update.latestVersion} is the latest",
+        maxValue = true.toConditionalValue(),
+        currentValue = (!update.isUpdateAvailable).toConditionalValue(),
+        type = Monitor.Type.OPERATING_SYSTEM_UPDATE_AVAILABLE
     )
 
     private fun createConnectivityMonitorableItem(connectivity: Connectivity) = MonitorableItem(

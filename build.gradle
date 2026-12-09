@@ -64,6 +64,10 @@ allOpen {
 repositories {
     mavenCentral()
     maven { url 'https://repo.spring.io/snapshot' }
+    maven {
+        url 'https://central.sonatype.com/repository/maven-snapshots/'
+        content { includeGroup 'com.github.oshi' }
+    }
     maven { url 'https://repo.spring.io/milestone' }
 }
 
@@ -191,6 +195,7 @@ task jibJvm(type: com.google.cloud.tools.jib.gradle.BuildImageTask) {
 }
 
 shadowJar {
+    zip64 true
     mergeServiceFiles()
     // dnsjava declares this provider from a class it only ships under META-INF/versions/18, which
     // a jar without Multi-Release cannot load, so the first hostname lookup dies. The provider
@@ -285,7 +290,7 @@ dependencies {
     implementation 'org.apache.commons:commons-exec:1.3'
     implementation 'commons-io:commons-io:2.18.0'
     implementation 'jakarta.xml.bind:jakarta.xml.bind-api:4.0.1'
-    implementation('com.github.oshi:oshi-core:7.8.0') {
+    implementation('com.github.oshi:oshi-core:7.9.0-SNAPSHOT') {
         exclude group: "org.slf4j"
     }
     annotationProcessor "org.springframework.boot:spring-boot-configuration-processor"
