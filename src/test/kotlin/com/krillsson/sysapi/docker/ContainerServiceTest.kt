@@ -27,7 +27,7 @@ class ContainerServiceTest {
     private var now = Instant.parse("2026-11-14T10:00:00Z")
     private val clock = mockk<Clock> { every { instant() } answers { now } }
     private val configFile = mockk<YAMLConfigFile> { every { docker } returns DockerConfiguration() }
-    private val service = ContainerService(dockerClient, configFile, mockk(), clock)
+    private val service = ContainerService(dockerClient, configFile, clock)
     private val web = container("abc", "web")
 
     private fun metrics(id: String) = ContainerMetrics(
@@ -83,7 +83,7 @@ class ContainerServiceTest {
         val uncached = mockk<YAMLConfigFile> {
             every { docker } returns DockerConfiguration(cache = CacheConfiguration(enabled = false))
         }
-        val service = ContainerService(dockerClient, uncached, mockk(), clock)
+        val service = ContainerService(dockerClient, uncached, clock)
         every { dockerClient.containerStatistics("abc") } returns metrics("abc")
         service.statsForContainer("abc")
         every { dockerClient.containerStatistics("abc") } returns null

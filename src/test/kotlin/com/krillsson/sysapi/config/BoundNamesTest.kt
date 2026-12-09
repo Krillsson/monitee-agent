@@ -11,8 +11,8 @@ class BoundNamesTest {
           username: user
           password: password
         metricsConfig:
-          history:
-            interval: 30
+          cache:
+            enabled: true
         windows: {}
         connectivityCheck:
           enabled: true
@@ -34,7 +34,7 @@ class BoundNamesTest {
     @Test
     fun `reports a key that no property binds`() {
         // Given
-        val yaml = base.replace("  history:\n    interval: 30", "  history:\n    interval: 30\n  monitor:\n    interval: 15")
+        val yaml = base.replace("  cache:\n    enabled: true", "  cache:\n    enabled: true\n  monitor:\n    interval: 15")
 
         // When
         val unknown = unknownIn(yaml)

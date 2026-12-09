@@ -5,6 +5,9 @@ import com.krillsson.sysapi.core.domain.docker.ComposeLabels
 import com.krillsson.sysapi.core.domain.docker.Container
 import com.krillsson.sysapi.core.domain.docker.ContainerUpdateEligibility
 import com.krillsson.sysapi.core.domain.docker.ContainerUpdateStep
+import com.krillsson.sysapi.core.history.series.ContainerMetricExtractor
+import com.krillsson.sysapi.core.history.series.MetricResolution
+import com.krillsson.sysapi.core.history.series.MetricSeriesBucketRepository
 import com.krillsson.sysapi.core.monitoring.MonitorManager
 import com.krillsson.sysapi.core.monitoring.event.EventManager
 import com.krillsson.sysapi.docker.updates.ContainerUpdateChecker
@@ -20,7 +23,7 @@ class ContainerRecreateService(
     private val registryClient: RegistryClient,
     private val containerUpdateChecker: ContainerUpdateChecker,
     private val selfContainer: SelfContainer,
-    private val containersHistoryRepository: ContainersHistoryRepository,
+    private val seriesRepository: MetricSeriesBucketRepository,
     private val monitorManager: MonitorManager,
     private val eventManager: EventManager
 ) {
@@ -139,7 +142,12 @@ class ContainerRecreateService(
         }
         monitorManager.replaceMonitoredItemId(oldContainerId, newContainerId)
         eventManager.replaceMonitoredItemId(oldContainerId, newContainerId)
-        containersHistoryRepository.moveHistoryToContainerId(oldContainerId, newContainerId)
+        seriesRepository.moveItem(
+            MetricResolution.entries,
+            ContainerMetricExtractor.metrics,
+            oldContainerId,
+            newContainerId
+        )
 
         listener.onStep(ContainerUpdateStep.REMOVING_REPLACED_CONTAINER)
         dockerClient.removeContainer(oldContainerId)

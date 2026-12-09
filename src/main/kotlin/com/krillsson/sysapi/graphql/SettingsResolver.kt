@@ -167,7 +167,7 @@ fun ResolvedTemperatureUnit.toSettings(): ActiveTemperatureUnit = when (this) {
 }
 
 fun HistoryConfiguration.toSettings() = HistorySettings(
-    intervalSeconds = unit.toSeconds(interval),
+    intervalSeconds = series.sampling.fast.unit.toSeconds(series.sampling.fast.interval),
     retentionDays = purging.unit.durationOf(purging.olderThan).toDays(),
     checkRawRetentionHours = checks.raw.unit.durationOf(checks.raw.olderThan).toHours(),
     checkHourlyRetentionDays = checks.hourly.unit.durationOf(checks.hourly.olderThan).toDays(),

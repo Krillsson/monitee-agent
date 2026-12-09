@@ -3,30 +3,6 @@
     "interfaces":["com.krillsson.sysapi.core.connectivity.ExternalIpAddressService"]
   },
   {
-    "interfaces":["com.krillsson.sysapi.core.history.db.BasicHistorySystemLoadDAO2","org.springframework.data.repository.Repository","org.springframework.transaction.interceptor.TransactionalProxy","org.springframework.aop.framework.Advised","org.springframework.core.DecoratingProxy"]
-  },
-  {
-    "interfaces":["com.krillsson.sysapi.core.history.db.ConnectivityDAO","org.springframework.data.repository.Repository","org.springframework.transaction.interceptor.TransactionalProxy","org.springframework.aop.framework.Advised","org.springframework.core.DecoratingProxy"]
-  },
-  {
-    "interfaces":["com.krillsson.sysapi.core.history.db.CpuLoadDAO","org.springframework.data.repository.Repository","org.springframework.transaction.interceptor.TransactionalProxy","org.springframework.aop.framework.Advised","org.springframework.core.DecoratingProxy"]
-  },
-  {
-    "interfaces":["com.krillsson.sysapi.core.history.db.DiskLoadDAO","org.springframework.data.repository.Repository","org.springframework.transaction.interceptor.TransactionalProxy","org.springframework.aop.framework.Advised","org.springframework.core.DecoratingProxy"]
-  },
-  {
-    "interfaces":["com.krillsson.sysapi.core.history.db.FileSystemLoadDAO","org.springframework.data.repository.Repository","org.springframework.transaction.interceptor.TransactionalProxy","org.springframework.aop.framework.Advised","org.springframework.core.DecoratingProxy"]
-  },
-  {
-    "interfaces":["com.krillsson.sysapi.core.history.db.HistorySystemLoadDAO2","org.springframework.data.repository.Repository","org.springframework.transaction.interceptor.TransactionalProxy","org.springframework.aop.framework.Advised","org.springframework.core.DecoratingProxy"]
-  },
-  {
-    "interfaces":["com.krillsson.sysapi.core.history.db.MemoryLoadDAO","org.springframework.data.repository.Repository","org.springframework.transaction.interceptor.TransactionalProxy","org.springframework.aop.framework.Advised","org.springframework.core.DecoratingProxy"]
-  },
-  {
-    "interfaces":["com.krillsson.sysapi.core.history.db.NetworkLoadDAO","org.springframework.data.repository.Repository","org.springframework.transaction.interceptor.TransactionalProxy","org.springframework.aop.framework.Advised","org.springframework.core.DecoratingProxy"]
-  },
-  {
     "interfaces":["com.krillsson.sysapi.core.check.CheckRepository","org.springframework.data.repository.Repository","org.springframework.transaction.interceptor.TransactionalProxy","org.springframework.aop.framework.Advised","org.springframework.core.DecoratingProxy"]
   },
   {

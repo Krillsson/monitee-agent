@@ -1,5 +1,7 @@
 ### Unreleased
 
+- The old wide history tables are gone: system, container and UPS history are served from the metric series alone, and `metricsConfig.history.interval` and `unit` are no longer read.
+
 ### 0.51.1
 
 - **Security fix**: every external command (systemctl, smartctl, ping, upsc, journalctl) runs without a shell, and unit names, UPS names, device paths and hosts are checked before they are passed on.

@@ -5,7 +5,6 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import java.io.File
-import java.util.concurrent.TimeUnit
 
 class ConfigurationBindingTest {
 
@@ -81,7 +80,24 @@ class ConfigurationBindingTest {
         bound shouldBe jackson(minimal)
         bound.proxmox.enabled shouldBe false
         bound.mDNS shouldBe MdnsConfiguration(false)
-        bound.metricsConfig.history.unit shouldBe TimeUnit.MINUTES
+        bound.metricsConfig.history shouldBe HistoryConfiguration()
+    }
+
+    @Test
+    fun `a file still carrying the removed history interval binds and reports it as unknown`() {
+        // Given
+        val yaml = minimal.replace("metricsConfig: {}", "metricsConfig:\n  history:\n    interval: 1\n    unit: MINUTES")
+        val names = BoundNames()
+
+        // When
+        val bound = bind(yaml, handler = names)
+
+        // Then
+        bound.metricsConfig.history shouldBe HistoryConfiguration()
+        names.unknown(propertyNames(yaml)).shouldContainExactly(
+            "metricsConfig.history.interval",
+            "metricsConfig.history.unit"
+        )
     }
 
     @Test

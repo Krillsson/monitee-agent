@@ -665,120 +665,6 @@
         "pattern": "\\Qcom/krillsson/sysapi/core/genericevents/GenericEventStore.class\\E"
       },
       {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/ContainersHistoryRepository.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/HistoryRecorder.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/HistoryRepository.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/BasicHistorySystemLoadDAO.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/BasicHistorySystemLoadDAO2.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/BasicHistorySystemLoadEntity.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/BlockIOUsage.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/Connectivity.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/ConnectivityDAO.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/ContainerStatisticsDAO.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/ContainerStatisticsEntity.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/CoreLoad.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/CpuHealth.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/CpuLoad.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/CpuLoadDAO.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/CpuUsage.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/DiskLoad.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/DiskLoadDAO.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/DiskSpeed.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/DiskValues.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/FileSystemLoad.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/FileSystemLoadDAO.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/GpuHealth.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/GpuLoad.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/HealthData.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/HistorySystemLoadDAO.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/HistorySystemLoadDAO2.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/HistorySystemLoadEntity.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/LoadAverages.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/MemoryLoad.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/MemoryLoadDAO.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/MemoryUsage.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/NetworkInterfaceLoad.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/NetworkInterfaceSpeed.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/NetworkInterfaceValues.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/NetworkLoadDAO.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/NetworkUsage.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/core/history/db/ThrottlingData.class\\E"
-      },
-      {
         "pattern": "\\Qcom/krillsson/sysapi/core/metrics/CpuMetrics.class\\E"
       },
       {
@@ -975,9 +861,6 @@
       },
       {
         "pattern": "\\Qcom/krillsson/sysapi/docker/ContainerManager.class\\E"
-      },
-      {
-        "pattern": "\\Qcom/krillsson/sysapi/docker/ContainerStatisticsHistoryRecorder.class\\E"
       },
       {
         "pattern": "\\Qcom/krillsson/sysapi/docker/DockerClient$Companion.class\\E"

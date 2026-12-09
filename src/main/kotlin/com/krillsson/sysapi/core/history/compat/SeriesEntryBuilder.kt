@@ -45,7 +45,52 @@ class SeriesSnapshot(private val buckets: List<MetricSeriesBucketEntity>) {
 
 object SeriesEntryBuilder {
 
-    fun systemPoint(timestamp: Instant, snapshot: SeriesSnapshot) = SystemHistoryPoint.Synthesized(
+    val systemMetrics = listOf(
+        MetricId.CPU_USAGE_PERCENT,
+        MetricId.CPU_TEMPERATURE,
+        MetricId.CPU_FAN_PERCENT,
+        MetricId.CPU_FAN_RPM,
+        MetricId.CPU_PROCESS_COUNT,
+        MetricId.CPU_THREAD_COUNT,
+        MetricId.LOAD_AVERAGE_1M,
+        MetricId.LOAD_AVERAGE_5M,
+        MetricId.LOAD_AVERAGE_15M,
+        MetricId.MEMORY_AVAILABLE_BYTES,
+        MetricId.MEMORY_TOTAL_BYTES,
+        MetricId.MEMORY_USED_PERCENT,
+        MetricId.MEMORY_SWAP_USED_BYTES,
+        MetricId.MEMORY_SWAP_TOTAL_BYTES,
+        MetricId.CONNECTIVITY_UP,
+        MetricId.FILESYSTEM_FREE_BYTES,
+        MetricId.FILESYSTEM_USABLE_BYTES,
+        MetricId.FILESYSTEM_USED_BYTES,
+        MetricId.FILESYSTEM_TOTAL_BYTES,
+        MetricId.DISK_READ_BYTES_PER_SECOND,
+        MetricId.DISK_WRITE_BYTES_PER_SECOND,
+        MetricId.DISK_READS,
+        MetricId.DISK_WRITES,
+        MetricId.DISK_READ_BYTES,
+        MetricId.DISK_WRITE_BYTES,
+        MetricId.DISK_TEMPERATURE,
+        MetricId.DISK_SMART_HEALTHY,
+        MetricId.NETWORK_UP,
+        MetricId.NETWORK_RX_BYTES_PER_SECOND,
+        MetricId.NETWORK_TX_BYTES_PER_SECOND,
+        MetricId.NETWORK_RX_BYTES,
+        MetricId.NETWORK_TX_BYTES,
+        MetricId.NETWORK_RX_PACKETS,
+        MetricId.NETWORK_TX_PACKETS,
+        MetricId.GPU_CORE_PERCENT,
+        MetricId.GPU_VRAM_USED_BYTES,
+        MetricId.GPU_VRAM_TOTAL_BYTES,
+        MetricId.GPU_TEMPERATURE,
+        MetricId.GPU_FAN_PERCENT,
+        MetricId.GPU_POWER_DRAW,
+        MetricId.GPU_CORE_CLOCK_MHZ,
+        MetricId.GPU_MEMORY_CLOCK_MHZ
+    )
+
+    fun systemPoint(timestamp: Instant, snapshot: SeriesSnapshot) = SystemHistoryPoint(
         timestamp = timestamp,
         processorMetrics = snapshot.cpuLoad(),
         memoryMetrics = snapshot.memoryLoad(),

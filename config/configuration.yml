@@ -3,11 +3,7 @@
 #########################################
 metricsConfig:
   history:
-    # The wide history table behind the history, historyBetweenTimestamps and
-    # historyBetweenDates queries. Older clients read it directly; beyond its retention those
-    # queries are answered from the metric series below, so it no longer needs to be long
-    interval: 30
-    unit: MINUTES
+    # How long past monitor events are kept
     purging:
       olderThan: 7
       unit: DAYS

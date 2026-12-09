@@ -7,7 +7,6 @@ import com.krillsson.sysapi.core.domain.event.PastEvent
 import com.krillsson.sysapi.core.domain.system.OperatingSystem
 import com.krillsson.sysapi.core.domain.system.Platform
 import com.krillsson.sysapi.core.genericevents.GenericEventRepository
-import com.krillsson.sysapi.core.history.HistoryRepository
 import com.krillsson.sysapi.core.history.compat.LegacyHistoryCompatService
 import com.krillsson.sysapi.core.history.compat.SystemHistoryPoint
 import com.krillsson.sysapi.core.history.series.HistoryResolution
@@ -50,7 +49,6 @@ import oshi.software.os.OperatingSystem as OshiOsOperatingSystem
 class QueryResolver(
     private val monitorManager: MonitorManager,
     private val eventManager: EventManager,
-    private val historyRepository: HistoryRepository,
     private val genericEventRepository: GenericEventRepository,
     private val operatingSystem: OperatingSystem,
     private val oshiOperatingSystem: OshiOsOperatingSystem,

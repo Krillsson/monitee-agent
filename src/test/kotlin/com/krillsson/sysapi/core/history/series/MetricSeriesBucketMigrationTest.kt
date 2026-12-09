@@ -87,7 +87,10 @@ class MetricSeriesBucketMigrationTest {
             "SELECT * FROM MetricSeriesBucketEntity WHERE resolution = 'DAILY' ORDER BY bucketStart DESC LIMIT 1",
             "SELECT * FROM MetricSeriesBucketEntity WHERE metric = 'CPU_USAGE_PERCENT' AND itemId = '' AND resolution = 'RAW' AND bucketStart >= 0 AND bucketStart < 1 ORDER BY bucketStart",
             "SELECT * FROM MetricSeriesBucketEntity WHERE metric = 'CPU_USAGE_PERCENT' AND itemId = '' AND resolution = 'RAW' ORDER BY bucketStart ASC LIMIT 1",
-            "SELECT * FROM MetricSeriesBucketEntity WHERE metric = 'CPU_USAGE_PERCENT' AND itemId = '' AND resolution = 'RAW' AND bucketStart IN (1, 2)"
+            "SELECT * FROM MetricSeriesBucketEntity WHERE metric = 'CPU_USAGE_PERCENT' AND itemId = '' AND resolution = 'RAW' AND bucketStart IN (1, 2)",
+            "SELECT * FROM MetricSeriesBucketEntity WHERE resolution = 'HOURLY' AND metric IN ('CPU_USAGE_PERCENT', 'MEMORY_USED_BYTES') AND bucketStart >= 0 AND bucketStart < 1 ORDER BY bucketStart",
+            "SELECT * FROM MetricSeriesBucketEntity WHERE resolution = 'HOURLY' AND itemId = 'abc' AND bucketStart >= 0 AND bucketStart < 1 ORDER BY bucketStart",
+            "UPDATE MetricSeriesBucketEntity SET itemId = 'def' WHERE resolution IN ('RAW', 'HOURLY') AND metric IN ('CONTAINER_RUNNING', 'CONTAINER_CPU_PERCENT') AND itemId = 'abc'"
         ]
     )
     fun `answers every repository query from an index`(sql: String) {
