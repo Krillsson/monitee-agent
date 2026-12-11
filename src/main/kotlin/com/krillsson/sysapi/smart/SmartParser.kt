@@ -10,6 +10,21 @@ class SmartParser(
 
     private enum class DriveType { HDD, SATA_SSD, NVME }
 
+    companion object {
+        private val SPINNING_DISK_ATTRIBUTES = setOf(3, 10)
+        private val SSD_ATTRIBUTES = setOf(177, 179)
+        private val REMAINING_LIFE_ATTRIBUTE_NAMES = listOf(
+            "SSD_Life_Left",
+            "Lifetime_Left",
+            "Percent_Lifetime_Remain",
+            "Perc_Rated_Life_Remain",
+            "Remaining_Lifetime_Perc",
+            "Percent_Life_Remaining",
+            "Media_Wearout_Indicator",
+            "Wear_Leveling_Count"
+        )
+    }
+
     fun parse(deviceName: String, json: SmartCtl.Output): SmartData {
         val attrs = parseAttributes(json)
         val driveType = detectDriveType(json, attrs)
@@ -34,14 +49,22 @@ class SmartParser(
     }
 
     private fun detectDriveType(json: SmartCtl.Output, attrs: Map<Int, SmartData.SmartAttribute>): DriveType {
-        if (json.nvmeSmartHealthInformationLog != null) return DriveType.NVME
-
+        val rotationRate = json.rotationRate
         return when {
-            attrs.containsKey(231) || attrs.containsKey(177) || attrs.containsKey(179) -> DriveType.SATA_SSD
-            attrs.containsKey(5) || attrs.containsKey(197) -> DriveType.HDD
+            json.nvmeSmartHealthInformationLog != null -> DriveType.NVME
+            rotationRate != null && rotationRate > 0 -> DriveType.HDD
+            rotationRate == 0 -> DriveType.SATA_SSD
+            attrs.keys.any { it in SPINNING_DISK_ATTRIBUTES } -> DriveType.HDD
+            attrs.keys.any { it in SSD_ATTRIBUTES } || lifeAttribute(attrs) != null -> DriveType.SATA_SSD
             else -> DriveType.HDD
         }
     }
+
+    private fun lifeAttribute(attrs: Map<Int, SmartData.SmartAttribute>): SmartData.SmartAttribute? =
+        REMAINING_LIFE_ATTRIBUTE_NAMES.firstNotNullOfOrNull { name -> attrs.values.firstOrNull { it.name == name } }
+
+    private fun percentageUsed(attrs: Map<Int, SmartData.SmartAttribute>): Int? =
+        lifeAttribute(attrs)?.normalized?.let { remaining -> (100 - remaining).coerceIn(0, 100) }
 
     private fun parseNvme(deviceName: String, json: SmartCtl.Output): SmartData.Nvme {
         val log = json.nvmeSmartHealthInformationLog
@@ -99,11 +122,7 @@ class SmartParser(
             powerCycleCount = json.powerCycleCount,
             rawAttributes = attrs,
 
-            percentageUsed = (
-                    attrs[231]?.normalized
-                        ?: attrs[202]?.normalized
-                        ?: attrs[230]?.normalized
-                    ),
+            percentageUsed = percentageUsed(attrs),
 
             wearLevelingCount =
                 attrs[177]?.raw?.toInt()
