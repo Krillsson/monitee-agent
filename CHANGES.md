@@ -1,5 +1,6 @@
 ### Unreleased
 
+- Feature: ZFS pools report their member disks, capacity, redundancy and scrub or resilver progress when `zpool` can reach `/dev/zfs`. Docs [docs/docker.md](docs/docker.md#zfs-pools)
 - The old wide history tables are gone: system, container and UPS history are served from the metric series alone, and `metricsConfig.history.interval` and `unit` are no longer read.
 - Fix: the .deb recommends Java 21+ instead of requiring it, so it no longer breaks apt on Debian 12.
 
