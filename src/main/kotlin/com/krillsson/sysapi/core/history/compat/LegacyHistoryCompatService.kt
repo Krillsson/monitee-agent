@@ -7,39 +7,39 @@ import com.krillsson.sysapi.core.domain.docker.CpuUsage
 import com.krillsson.sysapi.core.domain.docker.MemoryUsage
 import com.krillsson.sysapi.core.domain.docker.NetworkUsage
 import com.krillsson.sysapi.core.domain.docker.ThrottlingData
-import com.krillsson.sysapi.core.history.HistoryRepository
+import com.krillsson.sysapi.core.history.series.MetricHistoryService
 import com.krillsson.sysapi.core.history.series.MetricId
 import com.krillsson.sysapi.core.history.series.MetricResolution
 import com.krillsson.sysapi.core.history.series.MetricSeriesBucketEntity
-import com.krillsson.sysapi.core.history.series.MetricSeriesBuckets
 import com.krillsson.sysapi.core.history.series.MetricSeriesBucketRepository
-import com.krillsson.sysapi.docker.ContainersHistoryRepository
+import com.krillsson.sysapi.core.history.series.MetricSeriesBuckets
 import com.krillsson.sysapi.ups.UpsDevice
 import com.krillsson.sysapi.ups.UpsMetricsHistoryEntry
-import com.krillsson.sysapi.ups.UpsMetricsHistoryRepository
 import org.springframework.stereotype.Component
 import java.time.Instant
+import java.util.UUID
+
+private typealias BucketQuery = (MetricResolution, Instant, Instant) -> List<MetricSeriesBucketEntity>
 
 @Component
 class LegacyHistoryCompatService(
-    private val historyRepository: HistoryRepository,
-    private val containersHistoryRepository: ContainersHistoryRepository,
-    private val upsMetricsHistoryRepository: UpsMetricsHistoryRepository,
-    private val seriesRepository: MetricSeriesBucketRepository
+    private val seriesRepository: MetricSeriesBucketRepository,
+    private val metricHistoryService: MetricHistoryService
 ) {
 
-    fun systemHistory(from: Instant, to: Instant): List<SystemHistoryPoint> {
-        val stored = historyRepository.getHistoryLimitedToDates(from, to)
-        val storedFrom = stored.minOfOrNull { it.date } ?: to
-        return synthesizedSnapshots(from, storedFrom)
-            .map { (timestamp, snapshot) -> SeriesEntryBuilder.systemPoint(timestamp, snapshot) } +
-            stored.map { SystemHistoryPoint.Stored(it) }
-    }
+    fun systemHistory(from: Instant, to: Instant): List<SystemHistoryPoint> =
+        snapshots(from, to) { resolution, rangeFrom, rangeTo ->
+            seriesRepository
+                .findByResolutionAndMetricInAndBucketStartGreaterThanEqualAndBucketStartLessThanOrderByBucketStartAsc(
+                    resolution,
+                    SeriesEntryBuilder.systemMetrics,
+                    rangeFrom,
+                    rangeTo
+                )
+        }.map { (timestamp, snapshot) -> SeriesEntryBuilder.systemPoint(timestamp, snapshot) }
 
-    fun containerHistory(containerId: String, from: Instant, to: Instant): List<ContainerMetricsHistoryEntry> {
-        val stored = containersHistoryRepository.getHistoryLimitedToDates(containerId, from, to)
-        val storedFrom = stored.minOfOrNull { it.timestamp } ?: to
-        return synthesizedSnapshots(from, storedFrom)
+    fun containerHistory(containerId: String, from: Instant, to: Instant): List<ContainerMetricsHistoryEntry> =
+        snapshots(from, to, itemQuery(containerId))
             .filter { (_, snapshot) -> snapshot.flag(MetricId.CONTAINER_RUNNING, containerId) == true }
             .map { (timestamp, snapshot) ->
                 ContainerMetricsHistoryEntry(
@@ -47,50 +47,80 @@ class LegacyHistoryCompatService(
                     timestamp = timestamp,
                     metrics = snapshot.containerMetrics(containerId)
                 )
-            } + stored
-    }
+            }
 
-    fun upsHistory(id: String, from: Instant, to: Instant): List<UpsMetricsHistoryEntry> {
-        val stored = upsMetricsHistoryRepository.getHistoryLimitedToDates(id, from, to)
-        val storedFrom = stored.minOfOrNull { it.timestamp } ?: to
-        return synthesizedSnapshots(from, storedFrom)
+    fun upsHistory(id: String, from: Instant, to: Instant): List<UpsMetricsHistoryEntry> =
+        snapshots(from, to, itemQuery(id))
             .mapNotNull { (timestamp, snapshot) ->
-                val operatingNormally = snapshot.flag(MetricId.UPS_OPERATING_NORMALLY, id)
-                    ?: return@mapNotNull null
-                UpsMetricsHistoryEntry(
-                    id = id,
-                    timestamp = timestamp,
-                    metrics = snapshot.upsMetrics(id, operatingNormally)
-                )
-            } + stored
+                snapshot.flag(MetricId.UPS_OPERATING_NORMALLY, id)?.let { operatingNormally ->
+                    UpsMetricsHistoryEntry(
+                        id = id,
+                        timestamp = timestamp,
+                        metrics = snapshot.upsMetrics(id, operatingNormally)
+                    )
+                }
+            }
+
+    private fun itemQuery(itemId: String): BucketQuery = { resolution, from, to ->
+        seriesRepository
+            .findByResolutionAndItemIdAndBucketStartGreaterThanEqualAndBucketStartLessThanOrderByBucketStartAsc(
+                resolution,
+                itemId,
+                from,
+                to
+            )
     }
 
-    private fun synthesizedSnapshots(from: Instant, to: Instant): List<Pair<Instant, SeriesSnapshot>> {
-        if (!from.isBefore(to)) {
-            return emptyList()
+    private fun snapshots(from: Instant, to: Instant, query: BucketQuery): List<Pair<Instant, SeriesSnapshot>> =
+        bucketsAt(resolutionFor(from, to), from, to, query)
+            .groupBy { it.bucketStart }
+            .toSortedMap()
+            .map { (timestamp, buckets) -> timestamp to SeriesSnapshot(buckets) }
+
+    // Raw samples are taken at two intervals, so a raw timestamp holds either the fast or the slow
+    // metrics and never a whole entry. Five minutes is the finest resolution that has both.
+    private fun resolutionFor(from: Instant, to: Instant): MetricResolution =
+        when (val resolution = metricHistoryService.resolutionFor(from, to)) {
+            MetricResolution.RAW -> MetricResolution.FIVE_MINUTE
+            else -> resolution
         }
-        var cursor = from
-        val byTimestamp = sortedMapOf<Instant, List<MetricSeriesBucketEntity>>()
-        for (resolution in SYNTHESIS_TIERS) {
-            if (!cursor.isBefore(to)) {
-                break
-            }
-            val buckets = seriesRepository
-                .findByResolutionAndBucketStartGreaterThanEqualAndBucketStartLessThanOrderByBucketStartAsc(
-                    resolution,
-                    cursor,
-                    to
-                )
-            if (buckets.isEmpty()) {
-                continue
-            }
-            byTimestamp.putAll(buckets.groupBy { it.bucketStart })
-            cursor = MetricSeriesBuckets
-                .endOf(buckets.maxOf { it.bucketStart }, resolution)
-                .coerceAtLeast(cursor)
+
+    private fun bucketsAt(
+        resolution: MetricResolution,
+        from: Instant,
+        to: Instant,
+        query: BucketQuery
+    ): List<MetricSeriesBucketEntity> {
+        val stored = if (from.isBefore(to)) query(resolution, from, to) else emptyList()
+        val tailFrom = stored
+            .maxOfOrNull { MetricSeriesBuckets.endOf(it.bucketStart, resolution) }
+            ?.coerceAtLeast(from)
+            ?: from
+        val finer = MetricSeriesBuckets.below(resolution)
+        return when {
+            finer == null || !tailFrom.isBefore(to) -> stored
+            else -> stored + bucketsAt(finer, tailFrom, to, query).mergedInto(resolution)
         }
-        return byTimestamp.map { (timestamp, buckets) -> timestamp to SeriesSnapshot(buckets) }
     }
+
+    private fun List<MetricSeriesBucketEntity>.mergedInto(resolution: MetricResolution): List<MetricSeriesBucketEntity> =
+        groupBy { Triple(it.metric, it.itemId, MetricSeriesBuckets.startOf(it.bucketStart, resolution)) }
+            .map { (key, buckets) ->
+                val (metric, itemId, bucketStart) = key
+                val summary = MetricSeriesBuckets.merge(buckets)
+                MetricSeriesBucketEntity(
+                    id = UUID.randomUUID(),
+                    metric = metric,
+                    itemId = itemId,
+                    resolution = resolution,
+                    bucketStart = bucketStart,
+                    samples = summary.samples,
+                    minValue = summary.minValue,
+                    avgValue = summary.avgValue,
+                    maxValue = summary.maxValue,
+                    lastValue = summary.lastValue
+                )
+            }
 
     private fun SeriesSnapshot.containerMetrics(containerId: String) = ContainerMetrics(
         id = containerId,
@@ -141,12 +171,4 @@ class LegacyHistoryCompatService(
         powerLoadVA = value(MetricId.UPS_LOAD_VA, id)?.toInt(),
         upsStatus = if (operatingNormally) listOf(UpsDevice.Status.OnLine) else listOf(UpsDevice.Status.Unknown)
     )
-
-    companion object {
-        private val SYNTHESIS_TIERS = listOf(
-            MetricResolution.DAILY,
-            MetricResolution.HOURLY,
-            MetricResolution.FIVE_MINUTE
-        )
-    }
 }

@@ -1,0 +1,13 @@
+DROP TABLE IF EXISTS NetworkInterfaceLoad;
+DROP TABLE IF EXISTS DiskLoad;
+DROP TABLE IF EXISTS FileSystemLoad;
+DROP TABLE IF EXISTS GpuLoad;
+DROP TABLE IF EXISTS HealthData;
+DROP TABLE IF EXISTS HistorySystemLoadEntity;
+DROP TABLE IF EXISTS CoreLoad;
+DROP TABLE IF EXISTS CpuLoad_temperatures;
+DROP TABLE IF EXISTS CpuLoad;
+DROP TABLE IF EXISTS MemoryLoad;
+DROP TABLE IF EXISTS Connectivity;
+DROP TABLE IF EXISTS ContainerStatisticsEntity;
+DROP TABLE IF EXISTS UpsMetricsHistoryEntity;

@@ -3,6 +3,7 @@ package com.krillsson.sysapi.docker
 import com.krillsson.sysapi.core.domain.docker.Container
 import com.krillsson.sysapi.core.domain.docker.ContainerUpdateEligibility
 import com.krillsson.sysapi.core.domain.docker.ContainerUpdateStep
+import com.krillsson.sysapi.core.history.series.MetricSeriesBucketRepository
 import com.krillsson.sysapi.core.monitoring.MonitorManager
 import com.krillsson.sysapi.core.monitoring.event.EventManager
 import com.krillsson.sysapi.docker.updates.ContainerUpdateChecker
@@ -31,7 +32,7 @@ class ContainerRecreateServiceTest {
         registryClient = mockk<RegistryClient>(relaxed = true),
         containerUpdateChecker = mockk<ContainerUpdateChecker>(relaxed = true),
         selfContainer = selfContainer,
-        containersHistoryRepository = mockk<ContainersHistoryRepository>(relaxed = true),
+        seriesRepository = mockk<MetricSeriesBucketRepository>(relaxed = true),
         monitorManager = mockk<MonitorManager>(relaxed = true),
         eventManager = mockk<EventManager>(relaxed = true)
     )

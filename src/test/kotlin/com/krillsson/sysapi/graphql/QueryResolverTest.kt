@@ -16,7 +16,6 @@ class QueryResolverTest {
     private val resolver = QueryResolver(
         monitorManager = mockk(),
         eventManager = mockk(),
-        historyRepository = mockk(),
         genericEventRepository = mockk(),
         operatingSystem = mockk(),
         oshiOperatingSystem = mockk(),

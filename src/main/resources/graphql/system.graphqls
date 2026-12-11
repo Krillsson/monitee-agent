@@ -1,7 +1,6 @@
 extend type Query {
     system: System!
-    # Covers the raw window only. Beyond it, entries are synthesized from the metric series:
-    # see SystemMetricsHistoryEntry for what a synthesized entry cannot carry
+    # Covers the raw window only. See SystemMetricsHistoryEntry for what an entry cannot carry
     history: [SystemMetricsHistoryEntry!]! @deprecated(reason: "Covers only the raw window. Use historyBetweenTimestamps or metricHistory")
     historyBetweenDates(from: OffsetDateTime!, to: OffsetDateTime!): [SystemMetricsHistoryEntry!]! @deprecated(reason: "Replaced by historyBetweenTimestamps")
     historyBetweenTimestamps(from: Instant!, to: Instant!): [SystemMetricsHistoryEntry!]!
@@ -70,8 +69,8 @@ enum Platform {
     UNKNOWN
 }
 
-# An entry is either a recorded sample or, beyond the recorded window, synthesized from the
-# metric series. A synthesized entry reports bucket statistics rather than one instant, and
+# Synthesized from the metric series, one entry per bucket of five minutes or coarser depending on
+# the range. An entry reports bucket statistics rather than one instant, and
 # cannot carry what the series does not hold: diskMetrics.smartData and .health are null,
 # connectivity.externalIp/previousExternalIp/localIp are null, processorMetrics.coreLoads is
 # empty, and a device's name falls back to its id

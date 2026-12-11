@@ -51,10 +51,10 @@ enum ActiveTemperatureUnit {
 }
 
 type HistorySettings {
-    "How often a point is recorded into the wide history table"
-    intervalSeconds: Long!
-    "How long the wide history table is kept. Says nothing about the metric series or the check results, which have their own tiers below"
-    retentionDays: Long! @deprecated(reason: "Governs only the legacy wide history table. Use the metric fields below")
+    "Same as metricFastSamplingSeconds. The wide history table this used to describe is gone"
+    intervalSeconds: Long! @deprecated(reason: "Use metricFastSamplingSeconds")
+    "How long past monitor events are kept. Says nothing about the metric series or the check results, which have their own tiers below"
+    retentionDays: Long!
     "Check results are rolled up hourly and daily, each tier kept for its own period"
     checkRawRetentionHours: Long!
     checkHourlyRetentionDays: Long!

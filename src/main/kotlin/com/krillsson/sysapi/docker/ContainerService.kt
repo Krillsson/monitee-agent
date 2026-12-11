@@ -10,7 +10,6 @@ import com.krillsson.sysapi.config.YAMLConfigFile
 import com.krillsson.sysapi.core.domain.docker.Command
 import com.krillsson.sysapi.core.domain.docker.Container
 import com.krillsson.sysapi.core.domain.docker.ContainerMetrics
-import com.krillsson.sysapi.core.domain.docker.ContainerMetricsHistoryEntry
 import com.krillsson.sysapi.core.domain.docker.State
 import com.krillsson.sysapi.graphql.domain.DockerLogMessageConnection
 import com.krillsson.sysapi.graphql.domain.DockerLogMessageEdge
@@ -31,7 +30,6 @@ import java.util.concurrent.atomic.AtomicReference
 class ContainerService(
     private val dockerClient: DockerClient,
     private val config: YAMLConfigFile,
-    private val containersHistoryRepository: ContainersHistoryRepository,
     private val clock: Clock
 ) {
     companion object {
@@ -97,18 +95,6 @@ class ContainerService(
             !cacheConfiguration.enabled -> dockerClient.listContainers(ids)
             else -> containersCache.get().get().filter { ids.contains(it.id) }
         }
-    }
-
-    fun containerMetricsHistoryBetweenTimestamps(
-        containerId: String,
-        from: Instant,
-        to: Instant
-    ): List<ContainerMetricsHistoryEntry> {
-        return containersHistoryRepository.getHistoryLimitedToDates(
-            containerId,
-            from,
-            to
-        )
     }
 
     fun statsForContainer(id: String): ContainerMetrics? {

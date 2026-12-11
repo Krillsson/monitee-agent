@@ -6,13 +6,11 @@ import com.krillsson.sysapi.core.domain.event.PastEvent
 import com.krillsson.sysapi.core.monitoring.toConditionalValue
 import com.krillsson.sysapi.core.monitoring.toFractionalValue
 import com.krillsson.sysapi.core.monitoring.toNumericalValue
-import com.krillsson.sysapi.core.history.HistoryRepository
 import com.krillsson.sysapi.core.history.series.HistoryResolution
 import com.krillsson.sysapi.core.history.series.MetricHistory
 import com.krillsson.sysapi.core.history.series.MetricHistoryService
 import com.krillsson.sysapi.core.history.series.MonitorMetrics
 import com.krillsson.sysapi.core.history.series.asHistoryResolution
-import com.krillsson.sysapi.core.history.db.BasicHistorySystemLoadEntity
 import com.krillsson.sysapi.core.metrics.Metrics
 import com.krillsson.sysapi.core.monitoring.MonitorManager
 import com.krillsson.sysapi.core.monitoring.MonitorableItem
@@ -20,9 +18,7 @@ import com.krillsson.sysapi.core.monitoring.event.EventManager
 import com.krillsson.sysapi.core.monitoring.monitors.*
 import com.krillsson.sysapi.core.check.CheckHistoryService
 import com.krillsson.sysapi.core.check.certificate
-import com.krillsson.sysapi.docker.ContainersHistoryRepository
 import com.krillsson.sysapi.graphql.domain.*
-import com.krillsson.sysapi.ups.UpsMetricsHistoryRepository
 import org.springframework.graphql.data.method.annotation.Argument
 import org.springframework.graphql.data.method.annotation.BatchMapping
 import org.springframework.graphql.data.method.annotation.SchemaMapping
@@ -34,11 +30,8 @@ import java.util.*
 @Controller
 @SchemaMapping(typeName = "Monitor")
 class MonitorResolver(
-    val historyRepository: HistoryRepository,
-    val containersHistoryRepository: ContainersHistoryRepository,
     val eventManager: EventManager,
     val monitorManager: MonitorManager,
-    val upsMetricsHistoryRepository: UpsMetricsHistoryRepository,
     val checkHistoryService: CheckHistoryService,
     val metricHistoryService: MetricHistoryService,
     val metrics: Metrics,
@@ -100,8 +93,6 @@ class MonitorResolver(
                 }
             }
 
-        com.krillsson.sysapi.core.monitoring.Monitor.Type.DISK_SMART_HEALTH -> smartHealthEntries(monitor, from, to)
-
         else -> seriesEntries(monitor, from, to)
     }
 
@@ -116,17 +107,6 @@ class MonitorResolver(
                 MonitorMetrics.collapse(point, series.metric).asMonitoredValue()
             )
         }
-    }
-
-    private fun smartHealthEntries(
-        monitor: Monitor,
-        from: Instant,
-        to: Instant
-    ): List<MonitoredValueHistoryEntry> = historyRepository.getHistoryLimitedToDates(from, to).mapNotNull { entry ->
-        DiskSmartHealthMonitor
-            .value(historyRepository.getDiskLoadsById(entry.id), monitor.monitoredItemId)
-            ?.asMonitoredValue()
-            ?.let { MonitoredValueHistoryEntry(entry.date, it) }
     }
 
     @SchemaMapping

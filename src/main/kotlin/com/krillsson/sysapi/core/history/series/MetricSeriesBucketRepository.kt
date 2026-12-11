@@ -41,8 +41,16 @@ interface MetricSeriesBucketRepository : JpaRepository<MetricSeriesBucketEntity,
 
     fun findFirstByResolutionOrderByBucketStartDesc(resolution: MetricResolution): Optional<MetricSeriesBucketEntity>
 
-    fun findByResolutionAndBucketStartGreaterThanEqualAndBucketStartLessThanOrderByBucketStartAsc(
+    fun findByResolutionAndMetricInAndBucketStartGreaterThanEqualAndBucketStartLessThanOrderByBucketStartAsc(
         resolution: MetricResolution,
+        metrics: Collection<MetricId>,
+        from: Instant,
+        to: Instant
+    ): List<MetricSeriesBucketEntity>
+
+    fun findByResolutionAndItemIdAndBucketStartGreaterThanEqualAndBucketStartLessThanOrderByBucketStartAsc(
+        resolution: MetricResolution,
+        itemId: String,
         from: Instant,
         to: Instant
     ): List<MetricSeriesBucketEntity>
@@ -58,6 +66,16 @@ interface MetricSeriesBucketRepository : JpaRepository<MetricSeriesBucketEntity,
         itemId: String,
         resolution: MetricResolution
     ): Optional<MetricSeriesBucketEntity>
+
+    @Modifying
+    @Transactional
+    @Query("update MetricSeriesBucketEntity b set b.itemId = :to where b.resolution in :resolutions and b.metric in :metrics and b.itemId = :from")
+    fun moveItem(
+        @Param("resolutions") resolutions: Collection<MetricResolution>,
+        @Param("metrics") metrics: Collection<MetricId>,
+        @Param("from") from: String,
+        @Param("to") to: String
+    ): Int
 
     @Modifying
     @Transactional

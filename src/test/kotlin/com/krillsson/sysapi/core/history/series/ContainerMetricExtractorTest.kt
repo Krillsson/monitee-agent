@@ -28,6 +28,18 @@ class ContainerMetricExtractorTest {
     }
 
     @Test
+    fun `lists every metric it samples, so a recreated container takes all of its series along`() {
+        // Given
+        val metrics = listOf(containerMetrics(id = "abc"))
+
+        // When
+        val samples = ContainerMetricExtractor.containers(metrics, timestamp)
+
+        // Then
+        ContainerMetricExtractor.metrics.toSet() shouldBe samples.map { it.metric }.toSet()
+    }
+
+    @Test
     fun `keeps cpu and memory gauges apart from the traffic counters`() {
         // Given
         val metrics = listOf(

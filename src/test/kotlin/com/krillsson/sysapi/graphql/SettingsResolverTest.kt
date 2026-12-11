@@ -92,15 +92,19 @@ class SettingsResolverTest {
     }
 
     @Test
-    fun `normalises a history interval in minutes to seconds`() {
+    fun `reports the fast sampling cadence as the deprecated history interval`() {
         // Given
-        val history = HistoryConfiguration(interval = 30, unit = TimeUnit.MINUTES)
+        val history = HistoryConfiguration(
+            series = MetricSeriesConfiguration(
+                sampling = MetricSamplingConfiguration(fast = IntervalConfiguration(2, TimeUnit.MINUTES))
+            )
+        )
 
         // When
         val result = history.toSettings()
 
         // Then
-        result.intervalSeconds shouldBe 1800L
+        result.intervalSeconds shouldBe 120L
     }
 
     @Test
