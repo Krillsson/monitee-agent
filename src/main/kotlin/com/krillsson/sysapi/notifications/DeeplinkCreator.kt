@@ -19,6 +19,7 @@ class DeeplinkCreator(
             is Notification.GenericEvent.MonitoredItemMissing -> events()
             is Notification.GenericEvent.UpdateAvailable -> githubRelease()
             is Notification.GenericEvent.ContainerImageUpdateAvailable -> container(notification.containerId)
+            is Notification.GenericEvent.ContainerImageUpdateApplied -> container(notification.containerId)
             is Notification.GenericEvent.ContainerImageUpdateDigest -> events()
             is Notification.GenericEvent.QuietHoursSummary -> events()
             is Notification.GenericEvent.Test -> events()

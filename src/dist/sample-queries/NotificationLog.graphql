@@ -1,0 +1,41 @@
+query NotificationLog {
+    notificationLog(limit: 20) {
+        latestSequence
+        oldestRetainedAt
+        entries {
+            sequence
+            timestamp
+            kind
+            delivery
+            suppressionReason
+            channels
+            title
+            message
+            ... on OngoingEventLogEntry {
+                eventId
+                monitorType
+                monitoredItemName
+                severity
+                value {
+                    ... on NumericalValue {
+                        number
+                    }
+                    ... on FractionalValue {
+                        fraction
+                    }
+                }
+            }
+            ... on ContainerImageUpdateAvailableLogEntry {
+                containerName
+                imageRef
+            }
+            ... on ContainerImageUpdateAppliedLogEntry {
+                containerName
+                imageRef
+            }
+            ... on ContainerImageUpdateDigestLogEntry {
+                containerNames
+            }
+        }
+    }
+}

@@ -18,7 +18,8 @@ sealed interface Notification {
         val warningThreshold: MonitoredValue?,
         val value: MonitoredValue,
         val inertia: Duration,
-        val severity: EventSeverity
+        val severity: EventSeverity,
+        val monitoredItemName: String? = null
     ) : Notification
 
     data class ResolvedEvent(
@@ -30,7 +31,9 @@ sealed interface Notification {
         val endTime: Instant,
         val threshold: MonitoredValue,
         val startValue: MonitoredValue,
-        val endValue: MonitoredValue
+        val endValue: MonitoredValue,
+        val severity: EventSeverity,
+        val monitoredItemName: String? = null
     ) : Notification
 
     sealed interface GenericEvent : Notification {
@@ -52,6 +55,14 @@ sealed interface Notification {
         ) : GenericEvent
 
         class ContainerImageUpdateAvailable(
+            val id: UUID,
+            val timestamp: Instant,
+            val containerId: String,
+            val containerName: String,
+            val imageRef: String,
+        ) : GenericEvent
+
+        class ContainerImageUpdateApplied(
             val id: UUID,
             val timestamp: Instant,
             val containerId: String,
