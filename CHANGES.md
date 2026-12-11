@@ -2,6 +2,8 @@
 
 - The old wide history tables are gone: system, container and UPS history are served from the metric series alone, and `metricsConfig.history.interval` and `unit` are no longer read.
 - Fix: the .deb recommends Java 21+ instead of requiring it, so it no longer breaks apt on Debian 12.
+- Fix: S.M.A.R.T health no longer reports hard disks as SSDs or new SSDs as 100% worn out.
+- Fix: S.M.A.R.T data and systemd services are available on native images.
 
 ### 0.51.1
 
