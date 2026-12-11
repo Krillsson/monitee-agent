@@ -40,6 +40,25 @@ class BashNativeHintsTest {
         registered shouldBe true
     }
 
+    @ParameterizedTest
+    @ValueSource(
+        classes = [
+            SmartCtl.Output.AtaSmartAttributes.Table.Raw::class,
+            SystemCtl.ListServicesOutput.Item::class,
+            JournalCtl.JournalForServiceOutput.Line::class
+        ]
+    )
+    fun `registers the class enclosing a nested output type so Kotlin reflection can resolve it on native images`(type: Class<*>) {
+        // Given
+        val hints = boundHints()
+
+        // When
+        val registered = RuntimeHintsPredicates.reflection().onType(type.enclosingClass).test(hints)
+
+        // Then
+        registered shouldBe true
+    }
+
     private fun boundHints(): RuntimeHints {
         val hints = RuntimeHints()
         val classes = AnnotatedElementUtils.findMergedAnnotation(
