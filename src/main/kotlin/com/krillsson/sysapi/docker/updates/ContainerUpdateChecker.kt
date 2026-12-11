@@ -88,22 +88,25 @@ class ContainerUpdateChecker(
     fun containerReplaced(oldContainerId: String, replacement: Container) {
         updates.remove(oldContainerId)
         nextCheck.remove(oldContainerId)
-        eventsForContainer(oldContainerId).forEach { genericEventRepository.removeById(it.id) }
+        val replacedEvents = eventsForContainer(oldContainerId)
+        replacedEvents.forEach { genericEventRepository.removeById(it.id) }
         if (config.enabled) {
-            checkAndRecord(replacement, mutableMapOf())
+            val update = checkAndRecord(replacement, mutableMapOf())
+            recordAppliedWhenUpToDate(replacedEvents, replacement, update)
         }
     }
 
     private fun checkAndRecord(
         container: Container,
         digests: MutableMap<ImageReference, RegistryClient.DigestResult>
-    ) {
+    ): ContainerImageUpdate {
         val update = check(container, digests)
         updates[container.id] = update
         nextCheck[container.id] = Instant.now().plus(
             if (update.status == ImageUpdateStatus.ERROR) RETRY_INTERVAL_AFTER_ERROR else interval
         )
         reflectInEvents(container, update)
+        return update
     }
 
     private fun check(
@@ -153,6 +156,7 @@ class ContainerUpdateChecker(
         val remoteDigest = update.remoteDigest
         if (update.status != ImageUpdateStatus.OUTDATED || remoteDigest == null) {
             existing.forEach { genericEventRepository.removeById(it.id) }
+            recordAppliedWhenUpToDate(existing, container, update)
             return
         }
 
@@ -174,6 +178,21 @@ class ContainerUpdateChecker(
         genericEventRepository.add(event)
         if (config.notify && config.notifyStyle == ContainerUpdateNotifyStyle.EVERY_CONTAINER) {
             notificationManager.notify(event.asNotification())
+        } else {
+            notificationManager.recordWithoutNotifying(event.asNotification())
+        }
+    }
+
+    private fun recordAppliedWhenUpToDate(
+        removed: List<ContainerImageUpdateAvailable>,
+        container: Container,
+        update: ContainerImageUpdate
+    ) {
+        if (update.status == ImageUpdateStatus.UP_TO_DATE) {
+            removed.forEach { event ->
+                logger.info("{} was updated to {}", event.containerName, update.remoteDigest)
+                notificationManager.recordWithoutNotifying(event.asAppliedNotification(container.id))
+            }
         }
     }
 
@@ -197,6 +216,16 @@ class ContainerUpdateChecker(
         val expression = split("*").joinToString(".*") { Regex.escape(it) }
         return Regex(expression, RegexOption.IGNORE_CASE)
     }
+}
+
+private fun ContainerImageUpdateAvailable.asAppliedNotification(containerId: String): Notification {
+    return Notification.GenericEvent.ContainerImageUpdateApplied(
+        id = id,
+        timestamp = Instant.now(),
+        containerId = containerId,
+        containerName = containerName,
+        imageRef = imageRef
+    )
 }
 
 private fun ContainerImageUpdateAvailable.asNotification(): Notification {

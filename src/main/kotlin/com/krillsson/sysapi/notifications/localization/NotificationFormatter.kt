@@ -35,6 +35,10 @@ class NotificationFormatter(
                 serverName
             ) to genericEventFormatter.formatContainerImageUpdateDescription(notification)
 
+            is Notification.GenericEvent.ContainerImageUpdateApplied -> genericEventFormatter.formatContainerImageUpdateAppliedTitle(
+                serverName
+            ) to genericEventFormatter.formatContainerImageUpdateAppliedDescription(notification)
+
             is Notification.GenericEvent.ContainerImageUpdateDigest -> genericEventFormatter.formatContainerImageUpdateDigestTitle(
                 serverName
             ) to genericEventFormatter.formatContainerImageUpdateDigestDescription(notification)

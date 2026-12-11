@@ -33,6 +33,7 @@ object NotificationEmoji {
         NotificationEventType.UPDATE_AVAILABLE -> Emoji("🆕", "new")
         NotificationEventType.MONITORED_ITEM_MISSING -> Emoji("❓", "question")
         NotificationEventType.CONTAINER_IMAGE_UPDATE_AVAILABLE -> Emoji("🐳", "whale")
+        NotificationEventType.CONTAINER_IMAGE_UPDATE_APPLIED -> Emoji("🐳", "whale")
         NotificationEventType.CONTAINER_IMAGE_UPDATE_DIGEST -> Emoji("🐳", "whale")
         NotificationEventType.QUIET_HOURS_SUMMARY -> Emoji("🌙", "crescent_moon")
         NotificationEventType.TEST -> Emoji("🔔", "bell")

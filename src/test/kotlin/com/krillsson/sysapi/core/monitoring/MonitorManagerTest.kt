@@ -5,7 +5,12 @@ import com.krillsson.sysapi.core.check.CheckResult
 import com.krillsson.sysapi.core.check.CheckType
 import com.krillsson.sysapi.core.domain.event.OngoingEvent
 import com.krillsson.sysapi.core.monitoring.event.EventManager
+import com.krillsson.sysapi.notifications.NotificationEventType
 import com.krillsson.sysapi.notifications.NotificationManager
+import com.krillsson.sysapi.notifications.log.NotificationDelivery
+import com.krillsson.sysapi.notifications.log.NotificationLogEntryEntity
+import com.krillsson.sysapi.notifications.notificationManagerRecordingTo
+import com.krillsson.sysapi.core.domain.event.EventSeverity
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.mockk.every
@@ -333,5 +338,70 @@ class MonitorManagerTest {
         keptWhileUnavailable shouldBe monitor
         manager.getById(monitor.id) shouldBe null
         verify(exactly = 1) { missingChecker.reportItemMissing(monitor) }
+    }
+
+    @Test
+    fun `logs a lowered severity without notifying`() {
+        // Given
+        val repository = mockk<MonitorRepository>(relaxed = true)
+        every { repository.read() } returns emptyList()
+        val eventManager = mockk<EventManager>(relaxed = true)
+        val clock = MutableClock()
+        val logged = mutableListOf<NotificationLogEntryEntity>()
+        var expiresInDays = 60L
+        val input = mockk<MonitorInput>()
+        every { input.checkCertificateResults } answers {
+            listOf(
+                CheckResult(
+                    id = UUID.randomUUID(),
+                    checkId = CHECK_ID,
+                    checkType = CheckType.HTTP,
+                    timestamp = clock.instant(),
+                    successful = true,
+                    latencyMs = 100,
+                    message = "OK",
+                    responseCode = 200,
+                    errorBody = null,
+                    resolvedValues = null,
+                    certificateExpiresAt = Instant.now().plus(Duration.ofDays(expiresInDays))
+                )
+            )
+        }
+        val creator = mockk<MonitorInputCreator>(relaxed = true)
+        every { creator.createInput(any()) } returns input
+        every { creator.getMonitorableItemForMonitor(any()) } returns MonitorableItem(
+            id = CHECK_ID.toString(),
+            name = "example.com",
+            description = null,
+            maxValue = 365L.toNumericalValue(),
+            currentValue = 3L.toNumericalValue(),
+            type = Monitor.Type.CHECK_CERTIFICATE_EXPIRY
+        )
+        val manager = manager(repository, eventManager, creator, notificationManagerRecordingTo(logged, clock), clock)
+        manager.add(
+            Duration.ZERO,
+            Monitor.Type.CHECK_CERTIFICATE_EXPIRY,
+            7L.toNumericalValue(),
+            CHECK_ID.toString(),
+            30L.toNumericalValue()
+        )
+        expiresInDays = 3
+        manager.run()
+        clock.advance(Duration.ofSeconds(15))
+        manager.run()
+
+        // When
+        expiresInDays = 20
+        manager.run()
+        clock.advance(Duration.ofSeconds(15))
+        manager.run()
+
+        // Then
+        logged.map { Triple(it.kind, it.severity, it.delivery) } shouldBe listOf(
+            Triple(NotificationEventType.ONGOING_EVENT, EventSeverity.CRITICAL, NotificationDelivery.SENT),
+            Triple(NotificationEventType.ONGOING_EVENT, EventSeverity.WARNING, NotificationDelivery.RECORDED_ONLY)
+        )
+        logged.map { it.monitoredItemName } shouldBe listOf("example.com", "example.com")
+        verify { eventManager.add(match { it is OngoingEvent && it.severity == EventSeverity.WARNING }, false) }
     }
 }

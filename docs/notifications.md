@@ -181,6 +181,20 @@ Events stay visible in the app either way, and `notified` on an ongoing event sa
 
 Acknowledging an ongoing event, from the app or from the **Acknowledge** action on the ntfy notification (shown after Snooze when `actions` is on), says you have seen it. It then sends nothing more unless a warning escalates to critical, which clears the acknowledgement and notifies, and it is left out of the quiet hours summary. Its recovery is still sent.
 
+## Notification log
+
+The agent keeps a log of everything that could notify and what it did about it: sent, sent nowhere because no channel is enabled, withheld by snooze, quiet hours, cooldown, an acknowledgement or `notifyOnRecovery`, or only recorded because the configuration never sends it, like a single container update under the daily digest. Container updates being applied are logged too. The apps read it with the `notificationLog` query.
+
+```yaml
+notifications:
+  log:
+    olderThan: 30
+    unit: DAYS
+    maxEntries: 10000
+```
+
+Entries older than `olderThan` are purged every hour, as are the oldest ones beyond `maxEntries`.
+
 ## Troubleshooting
 
 The agent logs every failed delivery with the webhook's name and the answer it got. A webhook whose url is not a valid http or https url is reported at startup and skipped — the rest keep working. `notificationServices` in the GraphQL API lists what the agent ended up with.

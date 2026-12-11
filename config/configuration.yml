@@ -212,6 +212,11 @@ notifications:
   #  - name: Discord
   #    url: "https://discord.com/api/webhooks/ID/TOKEN"
   #    body: '{"content": "**{{title}}**\n{{message}}\n{{clickUrl}}"}'
+  # what the agent noticed and did about each notification, for the notificationLog query
+  log:
+    olderThan: 30
+    unit: DAYS
+    maxEntries: 10000
 # publish metrics and notifications to an MQTT broker, see docs/home-assistant.md
 mqtt:
   enabled: false

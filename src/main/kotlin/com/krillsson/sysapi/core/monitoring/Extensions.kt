@@ -79,3 +79,16 @@ fun <E : Enum<E>> Monitor.Type.toEnumEntries(): EnumEntries<E>? =
 
 
 fun Double.toNumericalValue() = this.roundToLong().toNumericalValue()
+fun MonitoredValue.asDouble(): Double = when (this) {
+    is MonitoredValue.ConditionalValue -> if (value) 1.0 else 0.0
+    is MonitoredValue.FractionalValue -> value.toDouble()
+    is MonitoredValue.NumericalValue -> value.toDouble()
+    is MonitoredValue.EnumValue<*> -> value.ordinal.toDouble()
+}
+
+fun <E : Enum<E>> Double.toMonitoredValue(type: Monitor.Type): MonitoredValue = when (type.valueType) {
+    Monitor.ValueType.Numerical -> toNumericalValue()
+    Monitor.ValueType.Fractional -> toFractionalValue()
+    Monitor.ValueType.Conditional -> toConditionalValue()
+    Monitor.ValueType.Enum -> toEnumValue(requireNotNull(type.toEnumEntries<E>()) { "$type is not mappable to enum entries" })
+}

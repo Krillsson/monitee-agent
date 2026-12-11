@@ -2,6 +2,7 @@ package com.krillsson.sysapi.notifications.localization
 
 import com.krillsson.sysapi.core.check.CheckService
 import com.krillsson.sysapi.core.check.TcpCheck
+import com.krillsson.sysapi.core.domain.event.EventSeverity
 import com.krillsson.sysapi.core.monitoring.Monitor
 import com.krillsson.sysapi.core.monitoring.MonitoredValue
 import com.krillsson.sysapi.notifications.Notification
@@ -46,7 +47,8 @@ class ResolvedEventFormatterTest {
         endTime = Instant.parse("2026-08-18T10:05:00Z"),
         threshold = MonitoredValue.ConditionalValue(true),
         startValue = MonitoredValue.ConditionalValue(false),
-        endValue = MonitoredValue.ConditionalValue(true)
+        endValue = MonitoredValue.ConditionalValue(true),
+        severity = EventSeverity.CRITICAL
     )
 
     @Test

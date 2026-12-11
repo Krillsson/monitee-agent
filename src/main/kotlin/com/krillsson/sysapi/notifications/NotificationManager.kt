@@ -7,6 +7,9 @@ import com.krillsson.sysapi.core.domain.event.OngoingEvent
 import com.krillsson.sysapi.core.monitoring.event.EventManager
 import com.krillsson.sysapi.mqtt.MqttNotificationService
 import com.krillsson.sysapi.notifications.localization.NotificationFormatter
+import com.krillsson.sysapi.notifications.log.NotificationDelivery
+import com.krillsson.sysapi.notifications.log.NotificationLog
+import com.krillsson.sysapi.notifications.log.NotificationOutcome
 import com.krillsson.sysapi.notifications.ntfy.NtfyService
 import com.krillsson.sysapi.notifications.webhook.WebhookService
 import com.krillsson.sysapi.serverid.ServerIdService
@@ -33,6 +36,7 @@ class NotificationManager(
     private val snoozeNotificationsService: SnoozeNotificationsService,
     private val notificationPolicyService: NotificationPolicyService,
     private val eventManager: EventManager,
+    private val notificationLog: NotificationLog,
     private val clock: Clock
 ) {
     private val logger by logger()
@@ -69,26 +73,42 @@ class NotificationManager(
     fun notify(notification: Notification): Boolean {
         val snoozed = snoozeNotificationsService.isSnoozed()
         val suppression = if (snoozed) null else suppressionFor(notification)
-        when {
+        val outcome = when {
             snoozed -> dropSnoozed(notification)
             suppression != null -> dropSuppressed(notification, suppression)
-            else -> send(notification)
+            else -> NotificationOutcome.sentTo(send(notification))
         }
-        return !snoozed && suppression == null
+        record(notification, outcome)
+        return outcome.delivery != NotificationDelivery.SUPPRESSED
     }
 
-    private fun dropSnoozed(notification: Notification) {
+    fun recordWithoutNotifying(notification: Notification) {
+        record(notification, NotificationOutcome.recordedOnly)
+    }
+
+    private fun dropSnoozed(notification: Notification): NotificationOutcome {
         snoozeNotificationsService.recordSuppressed()
         logger.info(
             "Dropping {} - notifications snoozed until {}",
             notification,
             snoozeNotificationsService.info().snoozedUntil
         )
+        return NotificationOutcome.snoozed
     }
 
-    private fun dropSuppressed(notification: Notification, suppression: SuppressionReason) {
+    private fun dropSuppressed(notification: Notification, suppression: SuppressionReason): NotificationOutcome {
         notificationPolicyService.recordSuppressed(suppression)
         logger.info("Dropping {} - {}", notification, suppression.description)
+        return NotificationOutcome.suppressed(suppression)
+    }
+
+    private fun record(notification: Notification, outcome: NotificationOutcome) {
+        try {
+            val (title, message) = notificationFormatter.formatNotification(notification, serverName)
+            notificationLog.record(notification, outcome, title, message)
+        } catch (exception: Exception) {
+            logger.error("Could not add {} to the notification log", notification, exception)
+        }
     }
 
     fun sendTest(): List<String> {
@@ -237,6 +257,7 @@ class NotificationManager(
         is Notification.GenericEvent.UpdateAvailable -> NotificationEventType.UPDATE_AVAILABLE
         is Notification.GenericEvent.MonitoredItemMissing -> NotificationEventType.MONITORED_ITEM_MISSING
         is Notification.GenericEvent.ContainerImageUpdateAvailable -> NotificationEventType.CONTAINER_IMAGE_UPDATE_AVAILABLE
+        is Notification.GenericEvent.ContainerImageUpdateApplied -> NotificationEventType.CONTAINER_IMAGE_UPDATE_APPLIED
         is Notification.GenericEvent.ContainerImageUpdateDigest -> NotificationEventType.CONTAINER_IMAGE_UPDATE_DIGEST
         is Notification.GenericEvent.QuietHoursSummary -> NotificationEventType.QUIET_HOURS_SUMMARY
         is Notification.GenericEvent.Test -> NotificationEventType.TEST
@@ -255,6 +276,7 @@ class NotificationManager(
         is Notification.GenericEvent.UpdateAvailable -> id
         is Notification.GenericEvent.MonitoredItemMissing -> id
         is Notification.GenericEvent.ContainerImageUpdateAvailable -> id
+        is Notification.GenericEvent.ContainerImageUpdateApplied -> id
         is Notification.GenericEvent.ContainerImageUpdateDigest -> null
         is Notification.GenericEvent.QuietHoursSummary -> null
         is Notification.GenericEvent.Test -> null
@@ -266,6 +288,7 @@ class NotificationManager(
         is Notification.GenericEvent.UpdateAvailable -> timestamp
         is Notification.GenericEvent.MonitoredItemMissing -> timestamp
         is Notification.GenericEvent.ContainerImageUpdateAvailable -> timestamp
+        is Notification.GenericEvent.ContainerImageUpdateApplied -> timestamp
         is Notification.GenericEvent.ContainerImageUpdateDigest -> timestamp
         is Notification.GenericEvent.QuietHoursSummary -> timestamp
         is Notification.GenericEvent.Test -> timestamp
