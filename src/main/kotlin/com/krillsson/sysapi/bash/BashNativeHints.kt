@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Configuration
     SmartCtl.Output::class,
     SystemCtl.ListServicesOutput::class,
     SystemCtl.ListServicesOutput.Item::class,
+    JournalCtl.JournalForServiceOutput::class,
     JournalCtl.JournalForServiceOutput.Line::class,
 )
 class BashNativeHints
