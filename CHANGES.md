@@ -4,6 +4,8 @@
 - Fix: the .deb recommends Java 21+ instead of requiring it, so it no longer breaks apt on Debian 12.
 - Fix: `vendorFreq` and the disk `reads` and `writes` counters are `Long`, so a CPU above 2.1 GHz or a long uptime no longer fails the whole `system` query.
 - Fix: `input` on `monitorableItemsForType` is required.
+- Fix: S.M.A.R.T health no longer reports hard disks as SSDs or new SSDs as 100% worn out.
+- Fix: S.M.A.R.T data, systemd services and journal logs are available on native images.
 
 ### 0.51.1
 
