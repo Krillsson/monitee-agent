@@ -38,6 +38,30 @@ object Bash {
         }
     }
 
+    data class Output(val stdout: String, val stderr: String)
+
+    fun executeToOutput(
+        arguments: List<String>,
+        timeoutAmountMillis: Long = 3 * 1000
+    ): Result<Output> {
+        val commandLine = createCommand(arguments)
+        return try {
+            val stdout = ByteArrayOutputStream()
+            val stderr = ByteArrayOutputStream()
+            logger.debug("Executing ${commandLine.toStrings().joinToString(" ")}")
+            val exec = DefaultExecutor()
+            exec.streamHandler = PumpStreamHandler(stdout, stderr)
+            exec.watchdog = ExecuteWatchdog(timeoutAmountMillis)
+            val resultHandler = DefaultExecuteResultHandler()
+            exec.execute(commandLine, resultHandler)
+            resultHandler.waitFor()
+            Result.success(Output(stdout.toString(Charset.defaultCharset()), stderr.toString(Charset.defaultCharset())))
+        } catch (throwable: Throwable) {
+            logger.error("Failed to execute ${commandLine.toStrings().joinToString(" ")}", throwable)
+            Result.failure(throwable)
+        }
+    }
+
     fun executeToExitStatus(
         arguments: List<String>,
         timeoutAmountMillis: Long = 3 * 1000

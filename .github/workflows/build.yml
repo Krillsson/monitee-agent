@@ -137,9 +137,15 @@ jobs:
           name: native-windows-amd64
           path: native-dist/
 
+  base-image:
+    uses: ./.github/workflows/base-image.yml
+    with:
+      ref: ${{ inputs.release-tag != '' && format('refs/tags/{0}', inputs.release-tag) || '' }}
+    secrets: inherit
+
   docker:
     name: Build sys-API docker image
-    needs: native-linux
+    needs: [native-linux, base-image]
     runs-on: ubuntu-latest
     steps:
       - name: Login to Docker Hub

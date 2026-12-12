@@ -68,6 +68,7 @@ systemd. Add them to the command:
     -v /etc/machine-id:/etc/machine-id:ro \
     -v /run/systemd/journal/socket:/run/systemd/journal/socket:ro \
     -v /run/log/journal:/run/log/journal:ro \
+    -v /var/log/journal:/var/log/journal:ro \
 ```
 
 Hosts that don't use systemd can skip this. The agent turns the features off on its own when

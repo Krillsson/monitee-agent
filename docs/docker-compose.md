@@ -53,6 +53,7 @@ Want to manage systemd services and read the journal? Uncomment the systemd moun
 - /etc/machine-id:/etc/machine-id:ro
 - /run/systemd/journal/socket:/run/systemd/journal/socket:ro
 - /run/log/journal:/run/log/journal:ro
+- /var/log/journal:/var/log/journal:ro
 ```
 
 Then we can start the container
