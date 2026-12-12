@@ -36,6 +36,7 @@ import org.springframework.context.annotation.Configuration
     NotificationsConfiguration::class,
     NotificationsConfiguration.NtfyConfiguration::class,
     NotificationsConfiguration.WebhookConfiguration::class,
+    NotificationsConfiguration.LogConfiguration::class,
     MqttConfiguration::class,
     MqttConfiguration.HomeAssistantConfiguration::class,
     FileBrowserConfiguration::class,

@@ -63,8 +63,7 @@ class MonitorManager(
                     monitor.levelFor(value)
                 )
                 outcome?.let {
-                    val notified = it.notify && notificationManager.notify(it.event.asNotification(monitor.config))
-                    eventManager.add(it.event, notified)
+                    eventManager.add(it.event, notifyOrRecord(it, monitor))
                 }
             }
             reportItemMissingForMonitor(monitor, value)
@@ -237,6 +236,21 @@ class MonitorManager(
         }
     }
 
+    private fun notifyOrRecord(outcome: MonitorMechanism.Outcome, monitor: Monitor<MonitoredValue>): Boolean {
+        val notification = outcome.event.asNotification(monitor.config, monitoredItemName(monitor))
+        return when {
+            outcome.notify -> notificationManager.notify(notification)
+            else -> false.also { notificationManager.recordWithoutNotifying(notification) }
+        }
+    }
+
+    private fun monitoredItemName(monitor: Monitor<MonitoredValue>): String? = try {
+        monitorInputCreator.getMonitorableItemForMonitor(monitor)?.name
+    } catch (exception: Exception) {
+        logger.debug("No name for the item of monitor {}", monitor.id, exception)
+        null
+    }
+
     private fun persist() {
         val monitors = activeMonitors.map { it.value.second }.toList()
         repository.write(monitors)
@@ -261,7 +275,7 @@ class MonitorManager(
         ) != null
     }
 
-    private fun Event.asNotification(config: MonitorConfig<out MonitoredValue>): Notification {
+    private fun Event.asNotification(config: MonitorConfig<out MonitoredValue>, monitoredItemName: String?): Notification {
         return when (this) {
             is PastEvent -> Notification.ResolvedEvent(
                 id = id,
@@ -272,7 +286,9 @@ class MonitorManager(
                 endTime = endTime,
                 threshold = threshold,
                 startValue = startValue,
-                endValue = value
+                endValue = value,
+                severity = severity,
+                monitoredItemName = monitoredItemName
             )
 
             else -> Notification.OngoingEvent(
@@ -285,7 +301,8 @@ class MonitorManager(
                 warningThreshold = config.warningThreshold,
                 inertia = config.inertia,
                 value = value,
-                severity = severity
+                severity = severity,
+                monitoredItemName = monitoredItemName
             )
         }
     }

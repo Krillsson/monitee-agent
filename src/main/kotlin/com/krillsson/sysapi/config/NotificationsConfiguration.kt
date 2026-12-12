@@ -1,9 +1,12 @@
 package com.krillsson.sysapi.config
 
+import java.time.temporal.ChronoUnit
+
 data class NotificationsConfiguration(
     val serverName: String? = null,
     val ntfy: NtfyConfiguration = NtfyConfiguration(),
-    val webhooks: List<WebhookConfiguration> = emptyList()
+    val webhooks: List<WebhookConfiguration> = emptyList(),
+    val log: LogConfiguration = LogConfiguration()
 ) {
     data class NtfyConfiguration(
         val enabled: Boolean = false,
@@ -28,5 +31,11 @@ data class NotificationsConfiguration(
         val body: String? = null,
         val emoji: Boolean = true,
         val timeoutSeconds: Long = 10
+    )
+
+    data class LogConfiguration(
+        val olderThan: Long = 30,
+        val unit: ChronoUnit = ChronoUnit.DAYS,
+        val maxEntries: Int = 10_000
     )
 }

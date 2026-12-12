@@ -1,5 +1,12 @@
 extend type Query {
     notificationServices: NotificationServicesInfo!
+    """
+    Everything the agent noticed that could notify, and what it did about it. With `after`, the entries
+    following that sequence, oldest first, for catching up from a cursor. Without it, the newest entries first,
+    paging back with `before`. `since` and `kinds` narrow either, an omitted or empty `kinds` means every kind.
+    `limit` is capped at 1000
+    """
+    notificationLog(after: Long, before: Long, since: Instant, kinds: [NotificationEventType!], limit: Int = 100): NotificationLogPage!
 }
 
 extend type Mutation {
@@ -147,4 +154,192 @@ type MqttInfo{
     stateTopic: String!
     "Topic every notification is published to as it happens"
     eventTopic: String!
+}
+
+type NotificationLogPage {
+    entries: [NotificationLogEntry!]!
+    "The sequence of the newest entry ever written, even if it has since been purged. 0 before the first one"
+    latestSequence: Long!
+    """
+    The log is complete from here on: older entries were purged by notifications.log in configuration.yml,
+    or happened before the agent kept a log
+    """
+    oldestRetainedAt: Instant!
+}
+
+enum NotificationEventType {
+    ONGOING_EVENT
+    RESOLVED_EVENT
+    UPDATE_AVAILABLE
+    MONITORED_ITEM_MISSING
+    CONTAINER_IMAGE_UPDATE_AVAILABLE
+    "A container that had an update available is now running the latest image. Never sent, only logged"
+    CONTAINER_IMAGE_UPDATE_APPLIED
+    CONTAINER_IMAGE_UPDATE_DIGEST
+    QUIET_HOURS_SUMMARY
+}
+
+enum NotificationDelivery {
+    "Passed snooze and the policy and went to at least one channel"
+    SENT
+    "Passed snooze and the policy, but no channel is enabled"
+    NO_CHANNEL
+    "Withheld, see suppressionReason"
+    SUPPRESSED
+    "The configuration never sends this, such as a single container update under the daily digest, or an update being applied"
+    RECORDED_ONLY
+}
+
+enum NotificationSuppressionReason {
+    SNOOZED
+    ACKNOWLEDGED
+    COOLDOWN
+    QUIET_HOURS
+    RECOVERY
+}
+
+interface NotificationLogEntry {
+    "Increases with every entry, use it as a cursor"
+    sequence: Long!
+    timestamp: Instant!
+    kind: NotificationEventType!
+    delivery: NotificationDelivery!
+    "Set when delivery is SUPPRESSED"
+    suppressionReason: NotificationSuppressionReason
+    "Where it went, as in TestNotificationResult. Empty unless delivery is SENT"
+    channels: [String!]!
+    "The English text the notification has, or would have had"
+    title: String!
+    message: String!
+}
+
+"A monitor raised an event, or changed its severity"
+type OngoingEventLogEntry implements NotificationLogEntry {
+    sequence: Long!
+    timestamp: Instant!
+    kind: NotificationEventType!
+    delivery: NotificationDelivery!
+    suppressionReason: NotificationSuppressionReason
+    channels: [String!]!
+    title: String!
+    message: String!
+    eventId: UUID!
+    monitorId: UUID!
+    monitorType: MonitorType!
+    monitoredItemId: String
+    "The name of the monitored item when the entry was written"
+    monitoredItemName: String
+    severity: EventSeverity!
+    value: MonitoredValue!
+    threshold: MonitoredValue!
+    startTime: Instant!
+}
+
+type ResolvedEventLogEntry implements NotificationLogEntry {
+    sequence: Long!
+    timestamp: Instant!
+    kind: NotificationEventType!
+    delivery: NotificationDelivery!
+    suppressionReason: NotificationSuppressionReason
+    channels: [String!]!
+    title: String!
+    message: String!
+    eventId: UUID!
+    monitorId: UUID!
+    monitorType: MonitorType!
+    monitoredItemId: String
+    monitoredItemName: String
+    "The highest severity the event reached"
+    severity: EventSeverity!
+    startValue: MonitoredValue!
+    endValue: MonitoredValue!
+    threshold: MonitoredValue!
+    startTime: Instant!
+    endTime: Instant!
+}
+
+type MonitoredItemMissingLogEntry implements NotificationLogEntry {
+    sequence: Long!
+    timestamp: Instant!
+    kind: NotificationEventType!
+    delivery: NotificationDelivery!
+    suppressionReason: NotificationSuppressionReason
+    channels: [String!]!
+    title: String!
+    message: String!
+    eventId: UUID!
+    monitorId: UUID!
+    monitorType: MonitorType!
+    monitoredItemId: String
+}
+
+type UpdateAvailableLogEntry implements NotificationLogEntry {
+    sequence: Long!
+    timestamp: Instant!
+    kind: NotificationEventType!
+    delivery: NotificationDelivery!
+    suppressionReason: NotificationSuppressionReason
+    channels: [String!]!
+    title: String!
+    message: String!
+    eventId: UUID!
+    currentVersion: String!
+    newVersion: String!
+}
+
+type ContainerImageUpdateAvailableLogEntry implements NotificationLogEntry {
+    sequence: Long!
+    timestamp: Instant!
+    kind: NotificationEventType!
+    delivery: NotificationDelivery!
+    suppressionReason: NotificationSuppressionReason
+    channels: [String!]!
+    title: String!
+    message: String!
+    eventId: UUID!
+    containerId: String!
+    containerName: String!
+    imageRef: String!
+}
+
+type ContainerImageUpdateAppliedLogEntry implements NotificationLogEntry {
+    sequence: Long!
+    timestamp: Instant!
+    kind: NotificationEventType!
+    delivery: NotificationDelivery!
+    suppressionReason: NotificationSuppressionReason
+    channels: [String!]!
+    title: String!
+    message: String!
+    "The ContainerImageUpdateAvailable event the update cleared"
+    eventId: UUID!
+    "The container now running the image. Differs from the event's container when the agent recreated it"
+    containerId: String!
+    containerName: String!
+    imageRef: String!
+}
+
+type ContainerImageUpdateDigestLogEntry implements NotificationLogEntry {
+    sequence: Long!
+    timestamp: Instant!
+    kind: NotificationEventType!
+    delivery: NotificationDelivery!
+    suppressionReason: NotificationSuppressionReason
+    channels: [String!]!
+    title: String!
+    message: String!
+    containerNames: [String!]!
+}
+
+type QuietHoursSummaryLogEntry implements NotificationLogEntry {
+    sequence: Long!
+    timestamp: Instant!
+    kind: NotificationEventType!
+    delivery: NotificationDelivery!
+    suppressionReason: NotificationSuppressionReason
+    channels: [String!]!
+    title: String!
+    message: String!
+    "The events raised during quiet hours that the summary lists"
+    eventIds: [UUID!]!
 }

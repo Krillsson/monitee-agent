@@ -11,9 +11,16 @@ import com.krillsson.sysapi.core.monitoring.event.EventManager
 import com.krillsson.sysapi.core.monitoring.event.EventRepository
 import com.krillsson.sysapi.mqtt.MqttNotificationService
 import com.krillsson.sysapi.notifications.localization.NotificationFormatter
+import com.krillsson.sysapi.notifications.log.NotificationDelivery
+import com.krillsson.sysapi.notifications.log.NotificationLogEntryEntity
+import com.krillsson.sysapi.notifications.log.NotificationLogRepository
+import com.krillsson.sysapi.notifications.log.NotificationSuppressionReason
+import com.krillsson.sysapi.notifications.log.notificationLog
+import com.krillsson.sysapi.notifications.log.recordingNotificationLogRepository
 import com.krillsson.sysapi.notifications.ntfy.NtfyService
 import com.krillsson.sysapi.notifications.webhook.WebhookService
 import com.krillsson.sysapi.serverid.ServerIdService
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.mockk.Runs
@@ -45,6 +52,8 @@ class NotificationManagerTest {
 
     private val sent = slot<NotificationParameters>()
 
+    private val logged = mutableListOf<NotificationLogEntryEntity>()
+
     private val ntfyService: NtfyService = mockk(relaxed = true) { every { enabled } returns true }
     private val webhookService: WebhookService = mockk(relaxed = true) { every { enabled } returns true }
     private val mqttNotificationService: MqttNotificationService = mockk(relaxed = true) { every { enabled } returns true }
@@ -69,6 +78,10 @@ class NotificationManagerTest {
     @BeforeEach
     fun setUp() {
         every { ntfyService.notify(capture(sent)) } returns Unit
+        every { ntfyService.channels } returns listOf("ntfy")
+        every { webhookService.channels } returns listOf("Gotify")
+        every { mqttNotificationService.channels } returns listOf("MQTT")
+        logged.clear()
 
         store.clear()
         val repository = inMemoryKeyValueRepository(store)
@@ -97,6 +110,7 @@ class NotificationManagerTest {
             snoozeNotificationsService,
             notificationPolicyService,
             eventManager,
+            notificationLog(recordingNotificationLogRepository(logged), clock),
             clock
         )
     }
@@ -127,7 +141,8 @@ class NotificationManagerTest {
         endTime = Instant.parse("2026-08-01T10:00:00Z"),
         threshold = MonitoredValue.FractionalValue(0.9f),
         startValue = MonitoredValue.FractionalValue(0.95f),
-        endValue = MonitoredValue.FractionalValue(0.2f)
+        endValue = MonitoredValue.FractionalValue(0.2f),
+        severity = EventSeverity.CRITICAL
     )
 
     private fun recordInEventManager(notification: Notification.OngoingEvent) {
@@ -692,5 +707,185 @@ class NotificationManagerTest {
         // Then
         channels shouldBe listOf("ntfy", "Home Assistant", "Discord")
         verify(exactly = 0) { mqttNotificationService.notify(any()) }
+    }
+
+    private fun loggedOutcome() = logged.single().let { Triple(it.delivery, it.suppressionReason, it.channels) }
+
+    @Test
+    fun `logs a sent notification with the channels it went to`() {
+        // When
+        manager.notify(ongoingEvent())
+
+        // Then
+        loggedOutcome() shouldBe Triple(NotificationDelivery.SENT, null, listOf("ntfy", "Gotify", "MQTT"))
+    }
+
+    @Test
+    fun `logs a notification that passed the policy without an enabled channel`() {
+        // Given
+        every { ntfyService.enabled } returns false
+        every { webhookService.enabled } returns false
+        every { mqttNotificationService.enabled } returns false
+
+        // When
+        val notified = manager.notify(ongoingEvent())
+
+        // Then
+        notified shouldBe true
+        loggedOutcome() shouldBe Triple(NotificationDelivery.NO_CHANNEL, null, emptyList())
+    }
+
+    @Test
+    fun `logs a snoozed notification as suppressed`() {
+        // Given
+        snoozeNotificationsService.snooze(now.plus(Duration.ofHours(1)), null)
+
+        // When
+        manager.notify(ongoingEvent())
+
+        // Then
+        loggedOutcome() shouldBe Triple(NotificationDelivery.SUPPRESSED, NotificationSuppressionReason.SNOOZED, emptyList())
+    }
+
+    @Test
+    fun `logs a raise for an acknowledged event as suppressed`() {
+        // Given
+        val raise = ongoingEvent()
+        recordInEventManager(raise)
+        eventManager.acknowledge(raise.id, null)
+
+        // When
+        manager.notify(raise)
+
+        // Then
+        loggedOutcome() shouldBe Triple(NotificationDelivery.SUPPRESSED, NotificationSuppressionReason.ACKNOWLEDGED, emptyList())
+    }
+
+    @Test
+    fun `logs a raise inside the cooldown as suppressed`() {
+        // Given
+        val monitorId = UUID.randomUUID()
+        manager.notify(ongoingEvent(monitorId = monitorId))
+        logged.clear()
+
+        // When
+        manager.notify(ongoingEvent(monitorId = monitorId))
+
+        // Then
+        loggedOutcome() shouldBe Triple(NotificationDelivery.SUPPRESSED, NotificationSuppressionReason.COOLDOWN, emptyList())
+    }
+
+    @Test
+    fun `logs a notification inside quiet hours as suppressed`() {
+        // Given
+        enableQuietHours()
+        now = Instant.parse("2026-09-08T23:00:00Z")
+
+        // When
+        manager.notify(ongoingEvent())
+
+        // Then
+        loggedOutcome() shouldBe Triple(NotificationDelivery.SUPPRESSED, NotificationSuppressionReason.QUIET_HOURS, emptyList())
+    }
+
+    @Test
+    fun `logs a resolve with notifyOnRecovery off as suppressed`() {
+        // Given
+        notificationPolicyService.update(NotificationPolicyUpdate(notifyOnRecovery = false))
+
+        // When
+        manager.notify(resolvedEvent())
+
+        // Then
+        loggedOutcome() shouldBe Triple(NotificationDelivery.SUPPRESSED, NotificationSuppressionReason.RECOVERY, emptyList())
+    }
+
+    @Test
+    fun `logs a notification recorded without notifying and sends nothing`() {
+        // When
+        manager.recordWithoutNotifying(Notification.GenericEvent.ContainerImageUpdateDigest(now, listOf("nginx")))
+
+        // Then
+        loggedOutcome() shouldBe Triple(NotificationDelivery.RECORDED_ONLY, null, emptyList())
+        sendsNothing()
+    }
+
+    @Test
+    fun `logs the formatted text and the fields of an ongoing event`() {
+        // Given
+        val raise = ongoingEvent(EventSeverity.WARNING)
+
+        // When
+        manager.notify(raise)
+
+        // Then
+        val entry = logged.single()
+        entry.kind shouldBe NotificationEventType.ONGOING_EVENT
+        entry.title shouldBe "title"
+        entry.message shouldBe "message"
+        entry.eventId shouldBe raise.id
+        entry.monitorId shouldBe raise.monitorId
+        entry.severity shouldBe EventSeverity.WARNING
+        entry.value shouldBe 0.95f.toDouble()
+        entry.threshold shouldBe 0.9f.toDouble()
+    }
+
+    @Test
+    fun `logs the events a quiet hours summary lists`() {
+        // Given
+        enableQuietHours()
+        now = Instant.parse("2026-09-08T23:00:00Z")
+        manager.summarizeWhenQuietHoursEnd()
+        val raise = ongoingEvent()
+        recordInEventManager(raise)
+        manager.notify(raise)
+
+        // When
+        now = Instant.parse("2026-09-09T07:00:00Z")
+        manager.summarizeWhenQuietHoursEnd()
+
+        // Then
+        val summary = logged.last()
+        summary.kind shouldBe NotificationEventType.QUIET_HOURS_SUMMARY
+        summary.delivery shouldBe NotificationDelivery.SENT
+        summary.eventIds shouldBe listOf(raise.id.toString())
+    }
+
+    @Test
+    fun `leaves the test notification out of the log`() {
+        // When
+        manager.sendTest()
+
+        // Then
+        logged.shouldBeEmpty()
+    }
+
+    @Test
+    fun `still sends when the log cannot be written`() {
+        // Given
+        val failing = mockk<NotificationLogRepository> {
+            every { save(any<NotificationLogEntryEntity>()) } throws IllegalStateException("database is locked")
+        }
+        val manager = NotificationManager(
+            serverIdService,
+            ntfyService,
+            webhookService,
+            mqttNotificationService,
+            notificationFormatter,
+            configFile,
+            deeplinkCreator,
+            snoozeNotificationsService,
+            notificationPolicyService,
+            eventManager,
+            notificationLog(failing, clock),
+            clock
+        )
+
+        // When
+        val notified = manager.notify(ongoingEvent())
+
+        // Then
+        notified shouldBe true
+        verify(exactly = 1) { ntfyService.notify(any()) }
     }
 }

@@ -37,6 +37,16 @@ class GenericEventFormatter {
         }
     }
 
+    fun formatContainerImageUpdateAppliedTitle(serverName: String): String {
+        return "Container updated on $serverName"
+    }
+
+    fun formatContainerImageUpdateAppliedDescription(notification: Notification.GenericEvent.ContainerImageUpdateApplied): String {
+        return with(notification) {
+            "${containerName.removePrefix("/")} is running the latest $imageRef"
+        }
+    }
+
     fun formatContainerImageUpdateDigestTitle(serverName: String): String {
         return "Container updates available on $serverName"
     }
