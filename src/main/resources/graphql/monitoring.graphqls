@@ -7,7 +7,7 @@ extend type Query {
     genericEvents: [GenericEvent!]!
     pastEvents: [PastEvent!]!
     ongoingEvents: [OngoingEvent!]!
-    monitorableItemsForType(input: MonitorableItemsInput): MonitorableItemsOutput!
+    monitorableItemsForType(input: MonitorableItemsInput!): MonitorableItemsOutput!
     monitorableEnums: [MonitorableEnum]!
     webServerChecks: [WebserverCheck!]! @deprecated(reason: "Replaced by checks 2026-08-08")
     webServerCheckById(id: UUID!): WebserverCheck @deprecated(reason: "Replaced by checkById 2026-08-08")
