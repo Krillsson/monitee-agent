@@ -2,8 +2,10 @@ package com.krillsson.sysapi.bash
 
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
 import java.time.Instant
 
@@ -24,7 +26,7 @@ class JournalCtlTest {
         )
 
         // Then
-        commands.forEach { it shouldContain "UNIT=$serviceName" }
+        commands.forEach { it shouldContain "--unit=$serviceName" }
     }
 
     @Test
@@ -33,7 +35,7 @@ class JournalCtlTest {
         val command = JournalCtl.tailCommand("ssh.service")
 
         // Then
-        command shouldBe listOf("journalctl", "--output=json", "UNIT=ssh.service", "-n", "0", "--follow")
+        command shouldBe listOf("journalctl", "--output=json", "--unit=ssh.service", "-n", "0", "--follow")
     }
 
     @Test
@@ -42,7 +44,7 @@ class JournalCtlTest {
         val command = JournalCtl.linesCommand("ssh.service", limit = 10, since = Instant.now(), until = null)
 
         // Then
-        command shouldBe listOf("journalctl", "--output=json", "UNIT=ssh.service", "-n", "10")
+        command shouldBe listOf("journalctl", "--output=json", "--unit=ssh.service", "-n", "10")
     }
 
     @Test
@@ -66,6 +68,38 @@ class JournalCtlTest {
         val command = JournalCtl.linesCommand("ssh.service", limit = null, since = null, until = null)
 
         // Then
-        command shouldBe listOf("journalctl", "--output=json", "UNIT=ssh.service")
+        command shouldBe listOf("journalctl", "--output=json", "--unit=ssh.service")
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        delimiter = '|',
+        value = [
+            "Journal file /var/log/journal/abc/system.journal uses an unsupported feature, ignoring file. | newer systemd",
+            "No journal files were opened due to insufficient permissions. | systemd-journal group",
+            "'' | mount /var/log/journal"
+        ]
+    )
+    fun `explains why the journal cannot be read`(stderr: String, explanation: String) {
+        // Given
+        val probe = Bash.Output(stdout = "", stderr = stderr)
+
+        // When
+        val reason = JournalCtl.unreadableReason(probe)
+
+        // Then
+        reason shouldContain explanation
+    }
+
+    @Test
+    fun `has no reason when journalctl reads an entry`() {
+        // Given
+        val probe = Bash.Output(stdout = "{\"MESSAGE\":\"Started\"}\n", stderr = "")
+
+        // When
+        val reason = JournalCtl.unreadableReason(probe)
+
+        // Then
+        reason shouldBe null
     }
 }

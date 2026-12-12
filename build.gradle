@@ -34,6 +34,8 @@ version = '0.51.1'
 def imageArch = findProperty("imageArch")?.toString()?.trim()
 def largestSupportedPageSize = 65536
 def nativeDir = findProperty("nativeDir")?.toString()?.trim()?.with { file(it) }
+def baseImage = findProperty("baseImage")?.toString()?.trim() ?:
+        "krillsson/openjdk21-ubuntu-systemd:${file('Dockerfile').bytes.digest('SHA-256').take(12)}"
 
 buildConfig {
     buildConfigField("String", "APP_VERSION", provider { "\"${project.version}\"" })
@@ -159,7 +161,7 @@ jib {
         ]
     }
     from {
-        image = 'krillsson/openjdk21-ubuntu-systemd:latest'
+        image = baseImage
         platforms {
             (imageArch ? [imageArch] : ['amd64', 'arm64']).each { arch ->
                 platform {

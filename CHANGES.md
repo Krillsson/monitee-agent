@@ -2,6 +2,9 @@
 
 - The old wide history tables are gone: system, container and UPS history are served from the metric series alone, and `metricsConfig.history.interval` and `unit` are no longer read.
 - Fix: the .deb recommends Java 21+ instead of requiring it, so it no longer breaks apt on Debian 12.
+- Fix: the Docker image reads the journal on hosts with systemd 252 or newer, and `openJournal` returns a service's own output instead of only systemd's messages about it.
+- The Docker image is based on Ubuntu 24.04 with Eclipse Temurin instead of Ubuntu 22.04 with Azul Zulu.
+- Feature: `journalUnavailableReason` says why the journal can't be read.
 
 ### 0.51.1
 

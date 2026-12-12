@@ -15,6 +15,9 @@ class SystemDaemonJournalAccessResolver {
     fun openJournal(systemDaemonAccessAvailable: SystemDaemonAccessAvailable, @Argument serviceName: String, @Argument limit: Int) = systemDaemonAccessAvailable.openJournal(serviceName, limit)
 
     @SchemaMapping
+    fun journalUnavailableReason(systemDaemonAccessAvailable: SystemDaemonAccessAvailable) = systemDaemonAccessAvailable.journalUnavailableReason()
+
+    @SchemaMapping
     fun serviceDetails(systemDaemonAccessAvailable: SystemDaemonAccessAvailable, @Argument serviceName: String) = systemDaemonAccessAvailable.serviceDetails(serviceName)
 
     @SchemaMapping

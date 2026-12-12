@@ -51,6 +51,18 @@ class BashTest {
     }
 
     @Test
+    fun `keeps what the program writes to stderr apart from stdout`() {
+        // Given
+        val arguments = listOf("sh", "-c", "echo out; echo err >&2")
+
+        // When
+        val output = Bash.executeToOutput(arguments)
+
+        // Then
+        output.getOrNull() shouldBe Bash.Output(stdout = "out\n", stderr = "err\n")
+    }
+
+    @Test
     fun `streams arguments to the program without a shell interpreting them`() {
         // Given
         val argument = "a;b"
