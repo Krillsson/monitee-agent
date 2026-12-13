@@ -30,7 +30,9 @@ fun notificationLog(
     val configFile = mockk<YAMLConfigFile> {
         every { notifications } returns NotificationsConfiguration(log = config)
     }
-    return NotificationLog(repository, inMemoryKeyValueRepository(store), configFile, clock).also { it.start() }
+    val log = NotificationLog(repository, inMemoryKeyValueRepository(store), configFile, clock)
+    log.start()
+    return log
 }
 
 class NotificationLogDatabase(directory: Path) : AutoCloseable {

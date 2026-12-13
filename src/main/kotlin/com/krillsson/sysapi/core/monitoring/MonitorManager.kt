@@ -240,7 +240,10 @@ class MonitorManager(
         val notification = outcome.event.asNotification(monitor.config, monitoredItemName(monitor))
         return when {
             outcome.notify -> notificationManager.notify(notification)
-            else -> false.also { notificationManager.recordWithoutNotifying(notification) }
+            else -> {
+                notificationManager.recordWithoutNotifying(notification)
+                false
+            }
         }
     }
 

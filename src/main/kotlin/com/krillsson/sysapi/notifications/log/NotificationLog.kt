@@ -39,11 +39,16 @@ class NotificationLog(
 
     @PostConstruct
     fun start() {
-        completeSince()
+        if (keyValueRepository.get(COMPLETE_SINCE_KEY) == null) {
+            keyValueRepository.put(COMPLETE_SINCE_KEY, clock.instant().toString())
+        }
     }
 
     fun record(notification: Notification, outcome: NotificationOutcome, title: String, message: String) {
-        notification.asEntity(outcome, title, message)?.let { repository.save(it) }
+        val entity = notification.asEntity(outcome, title, message)
+        if (entity != null) {
+            repository.save(entity)
+        }
     }
 
     fun page(query: NotificationLogQuery): NotificationLogPage {
@@ -69,7 +74,10 @@ class NotificationLog(
         val cutoff = retentionCutoff(clock.instant())
         val expired = repository.deleteOlderThan(cutoff)
         val firstOverCap = repository.findNewest(PageRequest.of(config.maxEntries.coerceAtLeast(0), 1)).firstOrNull()
-        val overCap = firstOverCap?.let { repository.deleteUpTo(requireNotNull(it.sequence)) } ?: 0
+        val overCap = when (firstOverCap) {
+            null -> 0
+            else -> repository.deleteUpTo(requireNotNull(firstOverCap.sequence))
+        }
         val completeSince = listOfNotNull(completeSince(), cutoff, firstOverCap?.timestamp).max()
         keyValueRepository.put(COMPLETE_SINCE_KEY, completeSince.toString())
         if (expired > 0 || overCap > 0) {
@@ -80,7 +88,7 @@ class NotificationLog(
     private fun retentionCutoff(now: Instant): Instant = now.minus(config.olderThan, config.unit)
 
     private fun completeSince(): Instant = keyValueRepository.get(COMPLETE_SINCE_KEY)?.let { Instant.parse(it) }
-        ?: clock.instant().also { keyValueRepository.put(COMPLETE_SINCE_KEY, it.toString()) }
+        ?: clock.instant()
 
     private fun Notification.asEntity(
         outcome: NotificationOutcome,
