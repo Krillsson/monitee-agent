@@ -5,6 +5,10 @@
 - Fix: the Docker image reads the journal on hosts with systemd 252 or newer, and `openJournal` returns a service's own output instead of only systemd's messages about it.
 - The Docker image is based on Ubuntu 24.04 with Eclipse Temurin instead of Ubuntu 22.04 with Azul Zulu.
 - Feature: `journalUnavailableReason` says why the journal can't be read.
+- Fix: `vendorFreq` and the disk `reads` and `writes` counters are `Long`, so a CPU above 2.1 GHz or a long uptime no longer fails the whole `system` query.
+- Fix: `input` on `monitorableItemsForType` is required.
+- Fix: S.M.A.R.T health no longer reports hard disks as SSDs or new SSDs as 100% worn out.
+- Fix: S.M.A.R.T data, systemd services and journal logs are available on native images.
 
 ### 0.51.1
 

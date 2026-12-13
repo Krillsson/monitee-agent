@@ -16,7 +16,7 @@ class SmartCtl(
         private const val COMMAND = "smartctl"
 
         fun smartDataCommand(deviceName: String, additionalFlags: String?): List<String> =
-            listOf(COMMAND, "-n", "standby") + splitFlags(additionalFlags) + listOf("-jA", deviceName)
+            listOf(COMMAND, "-n", "standby") + splitFlags(additionalFlags) + listOf("-jiA", deviceName)
 
         private fun splitFlags(flags: String?) = flags
             ?.trim()
@@ -76,7 +76,9 @@ class SmartCtl(
         @JsonProperty("power_on_time")
         val powerOnTime: PowerOnTime?,
         @JsonProperty("temperature")
-        val temperature: Temperature
+        val temperature: Temperature,
+        @JsonProperty("rotation_rate")
+        val rotationRate: Int?
     ) {
         data class AtaSmartAttributes(
             @JsonProperty("revision")
