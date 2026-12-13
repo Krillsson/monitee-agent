@@ -3,6 +3,7 @@ package com.krillsson.sysapi.softwareupdates
 import com.krillsson.sysapi.config.SoftwareUpdatesConfiguration
 import com.krillsson.sysapi.config.YAMLConfigFile
 import com.krillsson.sysapi.core.domain.system.Platform
+import com.krillsson.sysapi.docker.SelfContainer
 import com.krillsson.sysapi.core.monitoring.MutableClock
 import com.krillsson.sysapi.core.monitoring.START_OF_TIME
 import com.krillsson.sysapi.softwareupdates.unraid.UnraidHost
@@ -23,7 +24,7 @@ import java.time.Duration
 class InstalledSoftwareServiceTest {
 
     private val clock = MutableClock()
-    private val containerDetector = mockk<ContainerDetector> { every { isInContainer() } returns false }
+    private val selfContainer = mockk<SelfContainer> { every { isInContainer() } returns false }
     private val unraidHost = mockk<UnraidHost> {
         every { isUnraid() } returns false
         every { canReadPlugins() } returns true
@@ -49,7 +50,7 @@ class InstalledSoftwareServiceTest {
     ) = InstalledSoftwareService(
         operatingSystem,
         platform,
-        containerDetector,
+        selfContainer,
         unraidHost,
         unraidPluginSoftware,
         clock,
@@ -81,7 +82,7 @@ class InstalledSoftwareServiceTest {
     @Test
     fun `does not read the container's own packages as the host's`() {
         // Given
-        every { containerDetector.isInContainer() } returns true
+        every { selfContainer.isInContainer() } returns true
         val service = service()
 
         // When
@@ -140,7 +141,7 @@ class InstalledSoftwareServiceTest {
     @Test
     fun `lists the unraid plugins instead of the container's packages`() {
         // Given
-        every { containerDetector.isInContainer() } returns true
+        every { selfContainer.isInContainer() } returns true
         every { unraidHost.isUnraid() } returns true
         val plugins = installedSoftware(listOf(installedApplication("unassigned.devices", null)), emptyList())
         every { unraidPluginSoftware.read(START_OF_TIME) } returns plugins

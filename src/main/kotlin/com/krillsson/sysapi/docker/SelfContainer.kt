@@ -6,17 +6,23 @@ import org.springframework.stereotype.Component
 import java.io.File
 
 @Component
-class SelfContainer {
+class SelfContainer(
+    private val root: File = File("/"),
+    private val hostName: () -> String = { EnvironmentUtils.hostName }
+) {
     companion object {
         private const val ID_PREFIX_LENGTH = 12
         private val CONTAINER_ID = Regex("[0-9a-f]{64}")
         private val SHORT_CONTAINER_ID = Regex("^[0-9a-f]{12}$")
         private val CONTAINER_FILE_MOUNTS = setOf("/etc/hostname", "/etc/hosts", "/etc/resolv.conf")
+        private val CONTAINER_MARKER_FILES = listOf("/.dockerenv", "/run/.containerenv")
     }
 
     private val logger by logger()
 
     private val id: String? by lazy { resolveId() }
+
+    fun isInContainer(): Boolean = CONTAINER_MARKER_FILES.any { File(root, it).exists() } || id != null
 
     fun isSelf(containerId: String): Boolean {
         val self = id ?: return false
@@ -49,10 +55,10 @@ class SelfContainer {
     private fun fromCgroup() = readLines("/proc/self/cgroup")
         .firstNotNullOfOrNull { CONTAINER_ID.find(it)?.value }
 
-    private fun fromHostName() = EnvironmentUtils.hostName.takeIf { SHORT_CONTAINER_ID.matches(it) }
+    private fun fromHostName() = hostName().takeIf { SHORT_CONTAINER_ID.matches(it) }
 
     private fun readLines(path: String): List<String> {
-        val file = File(path)
+        val file = File(root, path)
         return if (file.canRead()) {
             runCatching { file.readLines() }.getOrDefault(emptyList())
         } else {

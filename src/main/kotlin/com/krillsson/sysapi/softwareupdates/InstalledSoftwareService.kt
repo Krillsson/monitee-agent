@@ -3,6 +3,7 @@ package com.krillsson.sysapi.softwareupdates
 import com.krillsson.sysapi.Threads
 import com.krillsson.sysapi.config.YAMLConfigFile
 import com.krillsson.sysapi.core.domain.system.Platform
+import com.krillsson.sysapi.docker.SelfContainer
 import com.krillsson.sysapi.softwareupdates.unraid.UnraidHost
 import com.krillsson.sysapi.softwareupdates.unraid.UnraidPluginSoftware
 import com.krillsson.sysapi.util.logger
@@ -17,7 +18,7 @@ import java.util.concurrent.TimeUnit
 class InstalledSoftwareService(
     private val operatingSystem: OperatingSystem,
     private val platform: Platform,
-    private val containerDetector: ContainerDetector,
+    private val selfContainer: SelfContainer,
     private val unraidHost: UnraidHost,
     private val unraidPluginSoftware: UnraidPluginSoftware,
     private val clock: Clock,
@@ -49,7 +50,7 @@ class InstalledSoftwareService(
         !config.enabled -> Status.Unavailable(DISABLED_REASON, isDisabled = true)
         unraidHost.isUnraid() && !unraidHost.canReadPlugins() -> Status.Unavailable(UNRAID_PLUGINS_NOT_MOUNTED_REASON, isDisabled = false)
         unraidHost.isUnraid() -> Status.Available(latest ?: refresh())
-        containerDetector.isInContainer() -> Status.Unavailable(CONTAINER_REASON, isDisabled = false)
+        selfContainer.isInContainer() -> Status.Unavailable(CONTAINER_REASON, isDisabled = false)
         else -> Status.Available(latest ?: refresh())
     }
 
@@ -66,11 +67,13 @@ class InstalledSoftwareService(
     @Synchronized
     fun refresh(): InstalledSoftware {
         val current = latest
-        return when {
+        val result = when {
             current != null && current.checkedAt.plus(interval).isAfter(clock.instant()) -> current
-            unraidHost.isUnraid() -> unraidPluginSoftware.read(clock.instant()).also { latest = it }
-            else -> read().also { latest = it }
+            unraidHost.isUnraid() -> unraidPluginSoftware.read(clock.instant())
+            else -> read()
         }
+        latest = result
+        return result
     }
 
     private fun read(): InstalledSoftware {
