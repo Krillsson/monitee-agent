@@ -2,9 +2,6 @@ package com.krillsson.sysapi.softwareupdates
 
 import com.krillsson.sysapi.Threads
 import com.krillsson.sysapi.config.YAMLConfigFile
-import com.krillsson.sysapi.softwareupdates.unraid.UnraidHost
-import com.krillsson.sysapi.softwareupdates.unraid.UnraidRelease
-import com.krillsson.sysapi.softwareupdates.unraid.UnraidUpdateClient
 import com.krillsson.sysapi.util.logger
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Service
@@ -23,8 +20,7 @@ data class OperatingSystemUpdate(
 
 @Service
 class OperatingSystemUpdateService(
-    private val unraidHost: UnraidHost,
-    private val client: UnraidUpdateClient,
+    private val sources: List<OperatingSystemUpdateSource>,
     private val clock: Clock,
     yamlConfigFile: YAMLConfigFile
 ) {
@@ -36,8 +32,7 @@ class OperatingSystemUpdateService(
     companion object {
         const val DISABLED_REASON =
             "Checking for operating system updates is currently disabled. You can change this in the configuration.yml"
-        const val UNSUPPORTED_REASON = "Operating system updates are only checked on Unraid"
-        const val UNKNOWN_VERSION_REASON = "The installed Unraid version could not be read from /var/local/emhttp/var.ini"
+        const val UNSUPPORTED_REASON = "Operating system updates are not checked on this platform"
         private val RETRY_INTERVAL_AFTER_ERROR: Duration = Duration.ofHours(1)
     }
 
@@ -51,48 +46,53 @@ class OperatingSystemUpdateService(
     @Volatile
     private var latest: Result? = null
 
-    fun status(): Status = when {
-        !config.enabled -> Status.Unavailable(DISABLED_REASON, isDisabled = true)
-        !unraidHost.isUnraid() -> Status.Unavailable(UNSUPPORTED_REASON, isDisabled = false)
-        else -> (latest ?: refresh()).status
+    fun status(): Status {
+        val source = supportedSource()
+        return when {
+            !config.enabled -> Status.Unavailable(DISABLED_REASON, isDisabled = true)
+            source == null -> Status.Unavailable(UNSUPPORTED_REASON, isDisabled = false)
+            else -> (latest ?: refresh(source)).status
+        }
     }
 
     fun checkedUpdate(): OperatingSystemUpdate? = (status() as? Status.Checked)?.update
 
     @Scheduled(initialDelay = 1, fixedRate = 60, timeUnit = TimeUnit.MINUTES, scheduler = Threads.IO_SCHEDULER)
     fun refreshWhenDue() {
-        if (config.enabled && unraidHost.isUnraid()) {
-            refresh()
+        val source = supportedSource()
+        if (config.enabled && source != null) {
+            refresh(source)
         }
     }
+
+    private fun supportedSource(): OperatingSystemUpdateSource? = sources.firstOrNull { it.isSupported() }
 
     @Synchronized
-    private fun refresh(): Result {
+    private fun refresh(source: OperatingSystemUpdateSource): Result {
         val current = latest
-        return when {
+        val result = when {
             current != null && current.nextCheck.isAfter(clock.instant()) -> current
-            else -> check().also { latest = it }
+            else -> check(source)
         }
+        latest = result
+        return result
     }
 
-    private fun check(): Result {
+    private fun check(source: OperatingSystemUpdateSource): Result {
         val now = clock.instant()
-        return when (val installedVersion = unraidHost.osVersion()) {
-            null -> unavailable(UNKNOWN_VERSION_REASON, now)
-            else -> client.latestRelease(installedVersion).fold(
-                onSuccess = { checked(installedVersion, it, now) },
-                onFailure = { unavailable("Could not reach releases.unraid.net: ${it.message}", now) }
-            )
+        return when (val check = source.check()) {
+            is OperatingSystemUpdateCheck.Found -> checked(check, now)
+            is OperatingSystemUpdateCheck.Failed -> unavailable(check.reason, now)
         }
     }
 
-    private fun checked(installedVersion: String, release: UnraidRelease, now: Instant): Result {
-        logger.info("Unraid {} is installed, {} is the latest release", installedVersion, release.version)
+    private fun checked(found: OperatingSystemUpdateCheck.Found, now: Instant): Result {
+        logger.info("Operating system {} is installed, {} is the latest release", found.installedVersion, found.latestVersion)
         val update = OperatingSystemUpdate(
-            installedVersion = installedVersion,
-            latestVersion = release.version,
-            isUpdateAvailable = release.isNewer,
-            releaseNotesUrl = release.releaseNotesUrl,
+            installedVersion = found.installedVersion,
+            latestVersion = found.latestVersion,
+            isUpdateAvailable = found.isUpdateAvailable,
+            releaseNotesUrl = found.releaseNotesUrl,
             checkedAt = now
         )
         return Result(Status.Checked(update), now.plus(interval))
