@@ -1,0 +1,52 @@
+name: Base image
+run-name: Build and push the jib base image
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: 'Ref to build the Dockerfile from, or empty for the current ref'
+        required: false
+        type: string
+        default: ''
+  workflow_dispatch:
+  # Rebuild once a month so the image picks up security updates from the distribution
+  schedule:
+    - cron: '0 4 1 * *'
+
+jobs:
+  base-image:
+    name: Build base image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      # build.gradle pulls the base image by the same tag, so a changed Dockerfile is always built
+      # before jib uses it
+      - name: Tag the image after the Dockerfile
+        id: tag
+        run: |
+          image="krillsson/openjdk21-ubuntu-systemd:$(sha256sum Dockerfile | cut -c1-12)"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" != "schedule" ] && [ "${{ github.event_name }}" != "workflow_dispatch" ] \
+            && docker buildx imagetools inspect "$image" > /dev/null 2>&1; then
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            echo "$image is already on Docker Hub"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: docker/setup-qemu-action@v3
+        if: steps.tag.outputs.build == 'true'
+      - uses: docker/setup-buildx-action@v3
+        if: steps.tag.outputs.build == 'true'
+      - name: Build and push
+        if: steps.tag.outputs.build == 'true'
+        run: |
+          docker buildx build --push --platform linux/amd64,linux/arm64 \
+            --tag ${{ steps.tag.outputs.image }} .

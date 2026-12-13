@@ -29,6 +29,7 @@ services:
       #- /etc/machine-id:/etc/machine-id:ro
       #- /run/systemd/journal/socket:/run/systemd/journal/socket:ro
       #- /run/log/journal:/run/log/journal:ro
+      #- /var/log/journal:/var/log/journal:ro
       # to allow sys-API access to read info about disks
       - /dev:/dev:ro
       # show correct os info in about server screen

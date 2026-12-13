@@ -34,6 +34,10 @@ class SystemDaemonManager(
 
     private val supportedBySystem = journalCtl.supportedBySystem() && systemCtl.supportedBySystem()
 
+    private val journalUnreadableReason by lazy {
+        journalCtl.unreadableReason()?.also { logger.warn("Unable to read the journal: $it") }
+    }
+
     fun status(): Status {
         return when {
             !config.linux.systemDaemonServiceManagement.enabled -> Status.Disabled
@@ -47,6 +51,13 @@ class SystemDaemonManager(
             !config.linux.journalLogs.enabled -> emptyList()
             !supportedBySystem -> emptyList()
             else -> journalCtl.lines(name, limit)
+        }
+    }
+
+    override fun journalUnavailableReason(): String? {
+        return when {
+            !config.linux.journalLogs.enabled -> "Reading the journal is turned off under linux.journalLogs in configuration.yml"
+            else -> journalUnreadableReason
         }
     }
 

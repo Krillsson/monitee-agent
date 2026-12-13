@@ -20,6 +20,8 @@ extend type Subscription {
 type SystemDaemonAccessAvailable {
     services: [SystemDaemonService!]!
     openJournal(serviceName: String, limit: Int = -1): [SystemDaemonJournalEntry!]!
+    "Why the journal can't be read, or null when it can. openJournal returns no entries while this is set"
+    journalUnavailableReason: String
     serviceDetails(serviceName: String!): SystemDaemonServiceDetails
     openJournalConnection(serviceName: String! after: String, before: String, first: Int, last: Int, reverse: Boolean): SystemDaemonJournalEntryConnection!
 }

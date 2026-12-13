@@ -20,7 +20,9 @@ class JournalCtl(
     companion object {
         private val JOURNALD_TIME_FORMAT_PATTERN = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
 
-        fun entriesCommand(serviceUnitName: String) = listOf("journalctl", "--output=json", "UNIT=$serviceUnitName")
+        val probeCommand = listOf("journalctl", "--output=json", "-n", "1")
+
+        fun entriesCommand(serviceUnitName: String) = listOf("journalctl", "--output=json", "--unit=$serviceUnitName")
 
         fun tailCommand(serviceUnitName: String) = entriesCommand(serviceUnitName) + listOf("-n", "0", "--follow")
 
@@ -32,6 +34,13 @@ class JournalCtl(
         ): List<String> = entriesCommand(serviceUnitName) + when {
             limit != null && limit >= 0 -> listOf("-n", limit.toString())
             else -> timeFilter("--since", since) + timeFilter("--until", until)
+        }
+
+        fun unreadableReason(probe: Bash.Output): String? = when {
+            probe.stderr.contains("unsupported feature") -> "The journal was written by a newer systemd than this journalctl can read"
+            probe.stderr.contains("insufficient permissions") -> "Not allowed to read the journal. Add the agent's user to the systemd-journal group"
+            probe.stdout.isBlank() -> "The journal is empty. In Docker, mount /var/log/journal, /run/log/journal and /etc/machine-id"
+            else -> null
         }
 
         private fun timeFilter(option: String, instant: Instant?) = when (instant) {
@@ -56,6 +65,10 @@ class JournalCtl(
         return Bash.checkIfCommandExists("journalctl").getOrNull() ?: false
     }
 
+    fun unreadableReason(): String? {
+        return Bash.executeToOutput(probeCommand).getOrNull()?.let(::unreadableReason)
+    }
+
     fun tailLines(
         serviceUnitName: String
     ): Flux<SystemDaemonJournalEntry> {
@@ -75,8 +88,8 @@ class JournalCtl(
         until: Instant? = null
     ): List<SystemDaemonJournalEntry> {
         return if (journalLogsConfiguration.enabled && CommandArgument.isUnitName(serviceUnitName)) {
-            val result = Bash.executeToText(linesCommand(serviceUnitName, limit, since, until))
-            result.getOrNull()?.convertJsonStringToEntries().orEmpty()
+            val result = Bash.executeToOutput(linesCommand(serviceUnitName, limit, since, until))
+            result.getOrNull()?.stdout?.convertJsonStringToEntries().orEmpty()
         } else {
             emptyList()
         }
@@ -86,14 +99,21 @@ class JournalCtl(
         serviceUnitName: String
     ): SystemDaemonJournalEntry? {
         return if (journalLogsConfiguration.enabled && CommandArgument.isUnitName(serviceUnitName)) {
-            val result = Bash.executeToText(entriesCommand(serviceUnitName))
-            result.getOrNull()?.convertJsonStringToEntries().orEmpty().firstOrNull()
+            val result = Bash.executeToOutput(entriesCommand(serviceUnitName))
+            result.getOrNull()?.stdout?.convertJsonStringToEntries().orEmpty().firstOrNull()
         } else {
             null
         }
     }
 
     private fun String.convertJsonStringToEntries(): List<SystemDaemonJournalEntry> {
+        return when {
+            isBlank() -> emptyList()
+            else -> parseEntries()
+        }
+    }
+
+    private fun String.parseEntries(): List<SystemDaemonJournalEntry> {
         return try {
             val messages = mutableListOf<SystemDaemonJournalEntry>()
             val iterator: MappingIterator<JournalForServiceOutput.Line> =

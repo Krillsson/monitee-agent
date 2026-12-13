@@ -12,6 +12,7 @@ interface SystemDaemonJournalAccess
 interface SystemDaemonAccessAvailable : SystemDaemonJournalAccess {
     fun services(): List<SystemCtl.ListServicesOutput.Item>
     fun openJournal(name: String, limit: Int): List<SystemDaemonJournalEntry>
+    fun journalUnavailableReason(): String?
 
     fun openJournalConnection(
         name: String,
