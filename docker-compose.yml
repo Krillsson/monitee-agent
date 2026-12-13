@@ -39,6 +39,8 @@ services:
     # temperature monitoring of disks
     #devices:
     #  - "/dev/sda:/dev/sda"
+    #  # ZFS member disks, capacity and scrub progress. Also mount /etc/hostid:/etc/hostid:ro
+    #  - "/dev/zfs:/dev/zfs"
     # NVIDIA GPU monitoring. Requires the NVIDIA Container Toolkit on the host.
     # AMD and Intel GPUs are read from /sys and need no extra configuration.
     #environment:

@@ -9,6 +9,7 @@ RUN apt-get update && apt-get -qq -y install systemd -y --no-install-recommends 
     curl \
     nut \
     smartmontools \
+    zfsutils-linux \
     pciutils \
     iputils-ping \
     libjemalloc2

@@ -73,6 +73,20 @@ systemd. Add them to the command:
 Hosts that don't use systemd can skip this. The agent turns the features off on its own when
 systemd isn't reachable. They can also be switched off under `linux` in `configuration.yml`.
 
+### ZFS pools
+
+ZFS pool state is read from the kernel and works without anything extra. Member disks, capacity,
+redundancy and scrub or resilver progress come from `zpool`, which the container can only run with
+access to `/dev/zfs`. The host's `/etc/hostid` stops `zpool` from reporting a hostid mismatch.
+Add them to the command:
+
+```bash
+    --device=/dev/zfs \
+    -v /etc/hostid:/etc/hostid:ro \
+```
+
+Without them the pool is still reported, with its state only.
+
 ### Browsing files
 
 The file browser is off by default. It can only reach the directories listed under `roots` in
