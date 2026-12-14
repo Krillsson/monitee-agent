@@ -1,21 +1,22 @@
 ### Unreleased
 
-- Update OSHI to 7.9.0.
+### 0.52.0
+
 - Feature: `notificationLog` lists everything that could notify and whether it was sent, withheld and why, or only recorded, kept for 30 days under `notifications.log`. Docs [docs/notifications.md](docs/notifications.md#notification-log)
+- Feature: `system.installedApplications` and `system.softwareUpdates` list installed packages and the updates, with a `SECURITY_UPDATES_AVAILABLE` monitor.
+- Feature: on Unraid, `operatingSystem.update` reports a newer Unraid release and the plugins are listed with their updates, with `OPERATING_SYSTEM_UPDATE_AVAILABLE` and `UPDATES_AVAILABLE` monitors.
 - The old wide history tables are gone: system, container and UPS history are served from the metric series alone, and `metricsConfig.history.interval` and `unit` are no longer read.
 - The deprecated `MEMORY_SPACE` monitor type is removed, along with any monitors and events of that type; use `MEMORY_USED` instead.
 - Fix: the .deb recommends Java 21+ instead of requiring it, so it no longer breaks apt on Debian 12.
 - Fix: the Docker image reads the journal on hosts with systemd 252 or newer, and `openJournal` returns a service's own output instead of only systemd's messages about it.
 - The Docker image is based on Ubuntu 24.04 with Eclipse Temurin instead of Ubuntu 22.04 with Azul Zulu.
-- Feature: `journalUnavailableReason` says why the journal can't be read.
 - Fix: `vendorFreq` and the disk `reads` and `writes` counters are `Long`, so a CPU above 2.1 GHz or a long uptime no longer fails the whole `system` query.
 - Fix: `input` on `monitorableItemsForType` is required.
 - Fix: S.M.A.R.T health no longer reports hard disks as SSDs or new SSDs as 100% worn out.
 - Fix: S.M.A.R.T data, systemd services and journal logs are available on native images.
-- Feature: on Unraid, `operatingSystem.update` reports a newer Unraid release and the plugins are listed with their updates, with `OPERATING_SYSTEM_UPDATE_AVAILABLE` and `UPDATES_AVAILABLE` monitors.
-- Feature: `system.installedApplications` and `system.softwareUpdates` list installed packages and the updates their package manager knows about, with a `SECURITY_UPDATES_AVAILABLE` monitor.
 - Fix: the MQTT Internet sensor is unknown until the first connectivity check and is left out when the check is disabled, instead of reporting OFF.
 - Fix: GPU VRAM used is no longer published to MQTT or recorded in history as -1 when the GPU doesn't report it.
+- Update OSHI to 7.9.0.
 
 ### 0.51.1
 
