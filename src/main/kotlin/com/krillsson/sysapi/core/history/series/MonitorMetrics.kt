@@ -35,7 +35,6 @@ object MonitorMetrics {
         Monitor.Type.LOAD_AVERAGE_ONE_MINUTE,
         Monitor.Type.LOAD_AVERAGE_FIVE_MINUTES,
         Monitor.Type.LOAD_AVERAGE_FIFTEEN_MINUTES,
-        Monitor.Type.MEMORY_SPACE,
         Monitor.Type.MEMORY_USED,
         Monitor.Type.CONNECTIVITY,
         Monitor.Type.EXTERNAL_IP_CHANGED -> true
@@ -49,7 +48,6 @@ object MonitorMetrics {
         Monitor.Type.LOAD_AVERAGE_ONE_MINUTE -> MetricId.LOAD_AVERAGE_1M
         Monitor.Type.LOAD_AVERAGE_FIVE_MINUTES -> MetricId.LOAD_AVERAGE_5M
         Monitor.Type.LOAD_AVERAGE_FIFTEEN_MINUTES -> MetricId.LOAD_AVERAGE_15M
-        Monitor.Type.MEMORY_SPACE -> MetricId.MEMORY_AVAILABLE_BYTES
         Monitor.Type.MEMORY_USED -> MetricId.MEMORY_USED_BYTES
         Monitor.Type.FILE_SYSTEM_SPACE -> MetricId.FILESYSTEM_FREE_BYTES
         Monitor.Type.DISK_READ_RATE -> MetricId.DISK_READ_BYTES_PER_SECOND

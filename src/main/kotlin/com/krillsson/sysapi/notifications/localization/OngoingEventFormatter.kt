@@ -34,7 +34,6 @@ class OngoingEventFormatter(
                 Monitor.Type.DISK_READ_RATE -> "Disk read rate $level on $serverName"
                 Monitor.Type.DISK_TEMPERATURE -> "Disk temp. $level on $serverName"
                 Monitor.Type.DISK_WRITE_RATE -> "Disk write rate $level on $serverName"
-                Monitor.Type.MEMORY_SPACE -> "Memory space $level on $serverName"
                 Monitor.Type.MEMORY_USED -> "Memory usage $level on $serverName"
                 Monitor.Type.NETWORK_UP -> "Network down on $serverName"
                 Monitor.Type.NETWORK_UPLOAD_RATE -> "Upload $level on $serverName"
@@ -85,7 +84,6 @@ class OngoingEventFormatter(
             return when (monitorType) {
                 Monitor.Type.CPU_LOAD -> "Load $wentAbove"
                 Monitor.Type.CPU_TEMP -> "Temperature $wentAbove"
-                Monitor.Type.MEMORY_SPACE -> "Memory $wentBelow"
                 Monitor.Type.NETWORK_UP -> "NIC $monitoredItemId went $formattedThreshold to $formattedValue"
                 Monitor.Type.NETWORK_UPLOAD_RATE -> "Upload rate on $monitoredItemId $wentAbove"
                 Monitor.Type.NETWORK_DOWNLOAD_RATE -> "Download rate on $monitoredItemId $wentAbove"
@@ -158,5 +156,5 @@ class OngoingEventFormatter(
     }
 
     private fun Monitor.Type.alertsWhenBelow() =
-        this == Monitor.Type.FILE_SYSTEM_SPACE || this == Monitor.Type.MEMORY_SPACE
+        this == Monitor.Type.FILE_SYSTEM_SPACE
 }

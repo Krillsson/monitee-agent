@@ -18,7 +18,6 @@ class MonitoredValueFormatter(
             )
 
             Monitor.Type.CPU_TEMP -> temperatureFormatter.format((value as MonitoredValue.NumericalValue).value.toInt())
-            Monitor.Type.MEMORY_SPACE -> byteFormatter.format((value as MonitoredValue.NumericalValue).value)
             Monitor.Type.NETWORK_UP -> if ((value as MonitoredValue.ConditionalValue).value) "up" else "down"
             Monitor.Type.NETWORK_UPLOAD_RATE -> byteFormatter.formatNetworkRate((value as MonitoredValue.NumericalValue).value)
             Monitor.Type.NETWORK_DOWNLOAD_RATE -> byteFormatter.formatNetworkRate((value as MonitoredValue.NumericalValue).value)

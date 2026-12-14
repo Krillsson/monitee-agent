@@ -18,14 +18,14 @@ import org.springframework.stereotype.Component
 class EventRepository(private val store: EventStore) {
 
     fun read(): List<Event> {
-        return store.read()?.map { it.asEvent() }.orEmpty()
+        return store.read().orEmpty().mapNotNull { stored -> stored.monitorType?.let { stored.asEvent(it) } }
     }
 
     fun write(value: List<Event>) {
         store.write(value.map { it.asStoredEvent() })
     }
 
-    private fun EventStore.StoredEvent.asEvent(): Event {
+    private fun EventStore.StoredEvent.asEvent(monitorType: Monitor.Type): Event {
         return when (type) {
             EventStore.StoredEvent.Type.ONGOING -> OngoingEvent(
                 id = id,
@@ -33,8 +33,8 @@ class EventRepository(private val store: EventStore) {
                 monitoredItemId = monitoredItemId,
                 monitorType = monitorType,
                 startTime = startTime.toInstant(),
-                threshold = mapValueToMonitorValue { it.threshold },
-                value = mapValueToMonitorValue { it.value },
+                threshold = mapValueToMonitorValue(monitorType) { it.threshold },
+                value = mapValueToMonitorValue(monitorType) { it.value },
                 severity = severity ?: EventSeverity.CRITICAL,
                 acknowledgedAt = acknowledgedAt?.toInstant(),
                 acknowledgementNote = acknowledgementNote,
@@ -48,9 +48,9 @@ class EventRepository(private val store: EventStore) {
                 startTime = startTime.toInstant(),
                 endTime = requireNotNull(endTime) { "endTime is required for past events" }.toInstant(),
                 type = monitorType,
-                threshold = mapValueToMonitorValue { it.threshold },
-                endValue = mapValueToMonitorValue { it.value },
-                startValue = mapValueToMonitorValue { it.startValue ?: 0.0 },
+                threshold = mapValueToMonitorValue(monitorType) { it.threshold },
+                endValue = mapValueToMonitorValue(monitorType) { it.value },
+                startValue = mapValueToMonitorValue(monitorType) { it.startValue ?: 0.0 },
                 severity = severity ?: EventSeverity.CRITICAL,
                 acknowledgedAt = acknowledgedAt?.toInstant(),
                 acknowledgementNote = acknowledgementNote
@@ -58,7 +58,10 @@ class EventRepository(private val store: EventStore) {
         }
     }
 
-    private fun <E : Enum<E>> EventStore.StoredEvent.mapValueToMonitorValue(mapper: (EventStore.StoredEvent) -> Double): MonitoredValue {
+    private fun <E : Enum<E>> EventStore.StoredEvent.mapValueToMonitorValue(
+        monitorType: Monitor.Type,
+        mapper: (EventStore.StoredEvent) -> Double
+    ): MonitoredValue {
         return when (monitorType.valueType) {
             Monitor.ValueType.Numerical -> mapper(this).toNumericalValue()
             Monitor.ValueType.Fractional -> mapper(this).toFractionalValue()

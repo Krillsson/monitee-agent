@@ -200,7 +200,6 @@ class OngoingEventFormatterTest {
         "CPU_TEMP, CRITICAL, CPU temp. critical on server",
         "FILE_SYSTEM_SPACE, WARNING, Space low on server",
         "FILE_SYSTEM_SPACE, CRITICAL, Space critical on server",
-        "MEMORY_SPACE, WARNING, Memory space low on server",
         "CONTAINER_RUNNING, CRITICAL, Container stopped on server",
     )
     fun `names the severity in the title`(monitorType: Monitor.Type, severity: EventSeverity, expected: String) {

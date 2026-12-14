@@ -4,6 +4,7 @@ import com.krillsson.sysapi.core.check.CHECK_ID
 import com.krillsson.sysapi.core.check.CheckResult
 import com.krillsson.sysapi.core.check.CheckType
 import com.krillsson.sysapi.core.domain.event.OngoingEvent
+import com.krillsson.sysapi.core.domain.filesystem.FileSystemLoad
 import com.krillsson.sysapi.core.monitoring.event.EventManager
 import com.krillsson.sysapi.notifications.NotificationEventType
 import com.krillsson.sysapi.notifications.NotificationManager
@@ -109,12 +110,20 @@ class MonitorManagerTest {
         val written = slot<List<Monitor<MonitoredValue>>>()
         every { repository.write(capture(written)) } returns Unit
 
+        val fileSystem = mockk<FileSystemLoad>()
+        every { fileSystem.id } returns "fs-1"
+        every { fileSystem.usableSpaceBytes } returns 100L
+        val input = mockk<MonitorInput>()
+        every { input.load.fileSystemLoads } returns listOf(fileSystem)
+        val creator = mockk<MonitorInputCreator>(relaxed = true)
+        every { creator.createInput(any()) } returns input
+
         // When
-        manager(repository).add(
+        manager(repository, monitorInputCreator = creator).add(
             inertia,
-            Monitor.Type.MEMORY_SPACE,
+            Monitor.Type.FILE_SYSTEM_SPACE,
             10L.toNumericalValue(),
-            null,
+            "fs-1",
             50L.toNumericalValue()
         )
 

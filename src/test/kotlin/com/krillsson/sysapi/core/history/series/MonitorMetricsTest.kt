@@ -40,7 +40,7 @@ class MonitorMetricsTest {
     @ParameterizedTest
     @EnumSource(
         value = Monitor.Type::class,
-        names = ["CPU_LOAD", "CPU_TEMP", "MEMORY_USED", "MEMORY_SPACE", "CONNECTIVITY", "EXTERNAL_IP_CHANGED",
+        names = ["CPU_LOAD", "CPU_TEMP", "MEMORY_USED", "CONNECTIVITY", "EXTERNAL_IP_CHANGED",
             "LOAD_AVERAGE_ONE_MINUTE", "LOAD_AVERAGE_FIVE_MINUTES", "LOAD_AVERAGE_FIFTEEN_MINUTES"]
     )
     fun `uses the host wide item id for a host wide monitor`(type: Monitor.Type) {

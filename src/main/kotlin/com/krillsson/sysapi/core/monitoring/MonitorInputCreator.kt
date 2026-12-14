@@ -339,7 +339,6 @@ class MonitorInputCreator(
                 Monitor.Type.LOAD_AVERAGE_FIVE_MINUTES -> getMonitorableItemForType(monitor.type).first()
                 Monitor.Type.LOAD_AVERAGE_FIFTEEN_MINUTES -> getMonitorableItemForType(monitor.type).first()
                 Monitor.Type.CPU_TEMP -> getMonitorableItemForType(monitor.type).first()
-                Monitor.Type.MEMORY_SPACE -> getMonitorableItemForType(monitor.type).first()
                 Monitor.Type.MEMORY_USED -> getMonitorableItemForType(monitor.type).first()
                 Monitor.Type.CONNECTIVITY -> getMonitorableItemForType(monitor.type).first()
                 Monitor.Type.UPS_OPERATING_NORMALLY -> {
@@ -465,13 +464,6 @@ class MonitorInputCreator(
                         createDiskWriteRateMonitorableItem(it, load)
                     }
                 }
-            }
-
-            Monitor.Type.MEMORY_SPACE -> {
-                val load = metrics.memoryMetrics().memoryLoad()
-                listOf(
-                    createMemorySpaceMonitorableItem(load)
-                )
             }
 
             Monitor.Type.MEMORY_USED -> {
@@ -981,17 +973,6 @@ class MonitorInputCreator(
         maxValue = load.totalBytes.toNumericalValue(),
         currentValue = load.usedBytes.toNumericalValue(),
         type = Monitor.Type.MEMORY_USED
-    )
-
-    private fun createMemorySpaceMonitorableItem(
-        load: MemoryLoad,
-    ) = MonitorableItem(
-        id = null,
-        name = "Memory space available",
-        description = null,
-        maxValue = load.totalBytes.toNumericalValue(),
-        currentValue = load.availableBytes.toNumericalValue(),
-        type = Monitor.Type.MEMORY_SPACE
     )
 
     private fun createDiskWriteRateMonitorableItem(

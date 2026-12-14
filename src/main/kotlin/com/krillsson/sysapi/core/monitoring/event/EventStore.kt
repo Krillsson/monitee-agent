@@ -1,5 +1,6 @@
 package com.krillsson.sysapi.core.monitoring.event
 
+import com.fasterxml.jackson.annotation.JsonFormat
 import com.fasterxml.jackson.annotation.JsonTypeInfo
 import com.fasterxml.jackson.core.type.TypeReference
 import com.fasterxml.jackson.databind.ObjectMapper
@@ -20,7 +21,8 @@ class EventStore(objectMapper: ObjectMapper) :
         val monitoredItemId: String?,
         val startTime: OffsetDateTime,
         val endTime: OffsetDateTime?,
-        val monitorType: Monitor.Type,
+        @JsonFormat(with = [JsonFormat.Feature.READ_UNKNOWN_ENUM_VALUES_AS_NULL])
+        val monitorType: Monitor.Type?,
         val threshold: Double,
         val value: Double,
         val startValue: Double?,
