@@ -1,5 +1,7 @@
 package com.krillsson.sysapi.core.monitoring
 
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
+import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
@@ -43,6 +45,30 @@ class MonitorRepositoryTest {
 
         // Then
         monitor.config.warningThreshold shouldBe 70f.toFractionalValue()
+    }
+
+    @Test
+    fun `skips a monitor of a type that no longer exists`() {
+        // Given
+        val json = """
+            [{
+              "id": "$MONITOR_ID",
+              "type": "MEMORY_SPACE",
+              "config": { "monitoredItemId": null, "threshold": 1000.0, "inertia": "PT5M" }
+            }, {
+              "id": "$MONITOR_ID",
+              "type": "CPU_LOAD",
+              "config": { "monitoredItemId": null, "threshold": 90.0, "inertia": "PT5M" }
+            }]
+        """.trimIndent()
+        val mapper = jacksonObjectMapper().registerModule(JavaTimeModule())
+        every { store.read() } returns mapper.readValue(json, MonitorStore.MONITORS_TYPE_REFERENCE)
+
+        // When
+        val monitors = repository.read()
+
+        // Then
+        monitors.single().type shouldBe Monitor.Type.CPU_LOAD
     }
 
     @Test

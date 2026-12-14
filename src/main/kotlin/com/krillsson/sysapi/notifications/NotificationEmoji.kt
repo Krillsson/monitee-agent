@@ -62,7 +62,6 @@ object NotificationEmoji {
 
         Monitor.Type.STORAGE_POOL_HEALTH -> Emoji("🗄️", "file_cabinet")
 
-        Monitor.Type.MEMORY_SPACE,
         Monitor.Type.MEMORY_USED,
         Monitor.Type.CONTAINER_MEMORY_SPACE,
         Monitor.Type.PROXMOX_GUEST_MEMORY_USED,

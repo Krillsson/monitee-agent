@@ -3,6 +3,7 @@
 - Update OSHI to 7.9.0.
 - Feature: `notificationLog` lists everything that could notify and whether it was sent, withheld and why, or only recorded, kept for 30 days under `notifications.log`. Docs [docs/notifications.md](docs/notifications.md#notification-log)
 - The old wide history tables are gone: system, container and UPS history are served from the metric series alone, and `metricsConfig.history.interval` and `unit` are no longer read.
+- The deprecated `MEMORY_SPACE` monitor type is removed, along with any monitors and events of that type; use `MEMORY_USED` instead.
 - Fix: the .deb recommends Java 21+ instead of requiring it, so it no longer breaks apt on Debian 12.
 - Fix: the Docker image reads the journal on hosts with systemd 252 or newer, and `openJournal` returns a service's own output instead of only systemd's messages about it.
 - The Docker image is based on Ubuntu 24.04 with Eclipse Temurin instead of Ubuntu 22.04 with Azul Zulu.

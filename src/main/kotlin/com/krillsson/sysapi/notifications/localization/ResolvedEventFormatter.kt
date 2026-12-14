@@ -29,7 +29,6 @@ class ResolvedEventFormatter(
                 Monitor.Type.DISK_READ_RATE -> "Disk read rate back to normal on $serverName"
                 Monitor.Type.DISK_TEMPERATURE -> "Disk temp. back to normal on $serverName"
                 Monitor.Type.DISK_WRITE_RATE -> "Disk write rate back to normal on $serverName"
-                Monitor.Type.MEMORY_SPACE -> "Memory space back to normal on $serverName"
                 Monitor.Type.MEMORY_USED -> "Memory usage back to normal on $serverName"
                 Monitor.Type.NETWORK_UP -> "Network back up on $serverName"
                 Monitor.Type.NETWORK_UPLOAD_RATE -> "Upload back to normal on $serverName"
@@ -77,7 +76,6 @@ class ResolvedEventFormatter(
             return when (monitorType) {
                 Monitor.Type.CPU_LOAD -> "Load is back below $formattedThreshold at $formattedValue after $formattedDuration"
                 Monitor.Type.CPU_TEMP -> "Temperature is back below $formattedThreshold at $formattedValue after $formattedDuration"
-                Monitor.Type.MEMORY_SPACE -> "Memory is back above $formattedThreshold at $formattedValue after $formattedDuration"
                 Monitor.Type.NETWORK_UP -> "NIC $monitoredItemId is $formattedValue again after $formattedDuration"
                 Monitor.Type.NETWORK_UPLOAD_RATE -> "Upload rate on $monitoredItemId is back below $formattedThreshold at $formattedValue after $formattedDuration"
                 Monitor.Type.NETWORK_DOWNLOAD_RATE -> "Download rate on $monitoredItemId is back below $formattedThreshold at $formattedValue after $formattedDuration"

@@ -90,7 +90,6 @@ class GenericEventFormatter {
             Monitor.Type.CPU_TEMP -> "CPU — Temperature"
             Monitor.Type.CPU_LOAD -> "CPU — Load percent"
             Monitor.Type.FILE_SYSTEM_SPACE -> "File system — Free space"
-            Monitor.Type.MEMORY_SPACE -> "Memory — Free space"
             Monitor.Type.NETWORK_UP -> "Network — Up"
             Monitor.Type.CONTAINER_RUNNING -> "Docker — Container running"
             Monitor.Type.PROCESS_EXISTS -> "Process — Exists"

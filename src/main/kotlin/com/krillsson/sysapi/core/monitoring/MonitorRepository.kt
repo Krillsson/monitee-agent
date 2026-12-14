@@ -6,7 +6,9 @@ import org.springframework.stereotype.Component
 class MonitorRepository(private val store: MonitorStore, private val monitorFactory: MonitorFactory) {
 
     fun read(): List<Monitor<MonitoredValue>> {
-        return store.read()?.map { monitorFactory.createMonitor(it.type, it.id, it.config.asConfig(it.type)) }.orEmpty()
+        return store.read().orEmpty().mapNotNull { stored ->
+            stored.type?.let { type -> monitorFactory.createMonitor(type, stored.id, stored.config.asConfig(type)) }
+        }
     }
 
     fun write(content: List<Monitor<MonitoredValue>>) {

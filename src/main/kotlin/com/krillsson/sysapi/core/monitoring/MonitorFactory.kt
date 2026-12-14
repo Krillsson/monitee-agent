@@ -14,7 +14,6 @@ class MonitorFactory(private val clock: Clock) {
         return when (type) {
             Monitor.Type.CPU_LOAD -> CpuMonitor(id, config as MonitorConfig<MonitoredValue.FractionalValue>)
             Monitor.Type.CPU_TEMP -> CpuTemperatureMonitor(id, config as MonitorConfig<MonitoredValue.NumericalValue>)
-            Monitor.Type.MEMORY_SPACE -> MemorySpaceMonitor(id, config as MonitorConfig<MonitoredValue.NumericalValue>)
             Monitor.Type.MEMORY_USED -> MemoryUsedMonitor(id, config as MonitorConfig<MonitoredValue.NumericalValue>)
             Monitor.Type.NETWORK_UP -> NetworkUpMonitor(id, config as MonitorConfig<MonitoredValue.ConditionalValue>)
             Monitor.Type.CONTAINER_RUNNING -> ContainerRunningMonitor(

@@ -213,6 +213,43 @@ class EventRepositoryTest {
     }
 
     @Test
+    fun `skips an event of a monitor type that no longer exists`() {
+        // Given
+        val json = """
+            [{
+              "id": "$eventId",
+              "monitorId": "$MONITOR_ID",
+              "monitoredItemId": null,
+              "startTime": "2026-08-01T09:00:00Z",
+              "endTime": null,
+              "monitorType": "MEMORY_SPACE",
+              "threshold": 1000.0,
+              "value": 500.0,
+              "startValue": null,
+              "type": "ONGOING"
+            }, {
+              "id": "$eventId",
+              "monitorId": "$MONITOR_ID",
+              "monitoredItemId": "sda",
+              "startTime": "2026-08-01T09:00:00Z",
+              "endTime": null,
+              "monitorType": "CPU_TEMP",
+              "threshold": 80.0,
+              "value": 95.0,
+              "startValue": null,
+              "type": "ONGOING"
+            }]
+        """.trimIndent()
+        every { store.read() } returns mapper.readValue(json, EventStore.MONITORS_TYPE_REFERENCE)
+
+        // When
+        val events = repository.read()
+
+        // Then
+        events.single().monitorType shouldBe Monitor.Type.CPU_TEMP
+    }
+
+    @Test
     fun `reads back the enum value of a storage pool health event`() {
         // Given
         every { store.read() } returns listOf(

@@ -48,7 +48,6 @@ fun <E : Enum<E>> Monitor.Type.toEnumEntries(): EnumEntries<E>? =
         Monitor.Type.DISK_READ_RATE,
         Monitor.Type.DISK_TEMPERATURE,
         Monitor.Type.DISK_WRITE_RATE,
-        Monitor.Type.MEMORY_SPACE,
         Monitor.Type.MEMORY_USED,
         Monitor.Type.NETWORK_UP,
         Monitor.Type.NETWORK_UPLOAD_RATE,

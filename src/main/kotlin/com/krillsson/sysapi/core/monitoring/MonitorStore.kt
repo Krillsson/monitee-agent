@@ -1,5 +1,6 @@
 package com.krillsson.sysapi.core.monitoring
 
+import com.fasterxml.jackson.annotation.JsonFormat
 import com.fasterxml.jackson.core.type.TypeReference
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.krillsson.sysapi.persistence.JsonFile
@@ -19,7 +20,8 @@ class MonitorStore(objectMapper: ObjectMapper) :
 
     data class StoredMonitor(
         val id: UUID,
-        val type: Monitor.Type,
+        @JsonFormat(with = [JsonFormat.Feature.READ_UNKNOWN_ENUM_VALUES_AS_NULL])
+        val type: Monitor.Type?,
         val config: Config
     ) {
         data class Config(
