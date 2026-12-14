@@ -4,5 +4,5 @@ data class Connectivity(
     val externalIp: String?,
     val previousExternalIp: String?,
     val localIp: String?,
-    val connected: Boolean
+    val connected: Boolean?
 )

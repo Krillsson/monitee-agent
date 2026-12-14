@@ -18,7 +18,7 @@ class GpuVramUsageMonitor(override val id: UUID, override val config: MonitorCon
         }
 
         fun value(gpuLoads: List<GpuLoad>, monitoredItemId: String?): MonitoredValue.NumericalValue? {
-            return gpuLoads.firstOrNull { it.id == monitoredItemId }?.vramUsedBytes?.toNumericalValue()
+            return gpuLoads.firstOrNull { it.id == monitoredItemId }?.vramUsedBytes?.takeIf { it >= 0 }?.toNumericalValue()
         }
 
         val maxValueSelector: MaxValueNumericalSelector = { input, id ->

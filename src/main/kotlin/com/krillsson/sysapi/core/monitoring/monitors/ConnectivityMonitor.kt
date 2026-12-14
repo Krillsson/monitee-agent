@@ -21,7 +21,7 @@ class ConnectivityMonitor(
         }
 
         fun value(connectivity: Connectivity) =
-            connectivity.connected.toConditionalValue()
+            connectivity.connected?.toConditionalValue()
     }
 
     override val type: Type = Type.CONNECTIVITY

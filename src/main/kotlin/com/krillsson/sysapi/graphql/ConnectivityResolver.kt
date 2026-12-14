@@ -22,6 +22,9 @@ import kotlin.jvm.optionals.getOrNull
 class ConnectivityResolver(val metrics: Metrics) {
 
     @SchemaMapping
+    fun connected(connectivity: Connectivity): Boolean = connectivity.connected == true
+
+    @SchemaMapping
     fun internetServicesAvailability(): List<InternetService> {
         return metrics.networkMetrics().internetServiceAvailabilities().map {
             when(it){

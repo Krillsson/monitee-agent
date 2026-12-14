@@ -41,7 +41,7 @@ object SystemLoadMetricExtractor {
     )
 
     fun connectivity(connectivity: Connectivity, timestamp: Instant): List<MetricSample> = buildList {
-        add(sample(MetricId.CONNECTIVITY_UP, HOST_WIDE, timestamp, connectivity.connected.asFlag()))
+        connectivity.connected?.let { add(sample(MetricId.CONNECTIVITY_UP, HOST_WIDE, timestamp, it.asFlag())) }
         if (connectivity.externalIp != null) {
             val stable = connectivity.previousExternalIp == null ||
                 connectivity.externalIp == connectivity.previousExternalIp
@@ -75,7 +75,9 @@ object SystemLoadMetricExtractor {
     fun gpus(loads: List<GpuLoad>, timestamp: Instant): List<MetricSample> = loads.flatMap { load ->
         buildList {
             add(sample(MetricId.GPU_CORE_PERCENT, load.id, timestamp, load.coreLoad))
-            add(sample(MetricId.GPU_VRAM_USED_BYTES, load.id, timestamp, load.vramUsedBytes.toDouble()))
+            load.vramUsedBytes.takeIf { it >= 0 }?.let {
+                add(sample(MetricId.GPU_VRAM_USED_BYTES, load.id, timestamp, it.toDouble()))
+            }
             add(sample(MetricId.GPU_VRAM_TOTAL_BYTES, load.id, timestamp, load.vramTotalBytes.toDouble()))
             load.health.temperature.takeIf { it > 0.0 }?.let {
                 add(sample(MetricId.GPU_TEMPERATURE, load.id, timestamp, it))

@@ -1,7 +1,10 @@
 package com.krillsson.sysapi.mqtt
 
+import com.krillsson.sysapi.config.ConnectivityCheckConfiguration
 import com.krillsson.sysapi.config.MqttConfiguration
 import com.krillsson.sysapi.config.YAMLConfigFile
+import com.krillsson.sysapi.core.history.series.connectivity
+import com.krillsson.sysapi.core.history.series.gpuLoad
 import com.krillsson.sysapi.core.metrics.Metrics
 import com.krillsson.sysapi.docker.ContainerService
 import com.krillsson.sysapi.docker.Status
@@ -20,10 +23,13 @@ import com.krillsson.sysapi.unraid.unraidVm
 import com.krillsson.sysapi.ups.UpsService
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -32,14 +38,20 @@ class MqttEntityCollectorTest {
 
     private val proxmoxService = mockk<ProxmoxService> { every { snapshot() } returns null }
     private val unraidVmService = mockk<UnraidVmService> { every { snapshot() } returns null }
+    private val metrics = mockk<Metrics>(relaxed = true)
 
-    private fun collector(proxmoxGuests: Boolean = false, unraidVms: Boolean = false): MqttEntityCollector {
+    private fun collector(
+        proxmoxGuests: Boolean = false,
+        unraidVms: Boolean = false,
+        connectivityCheckEnabled: Boolean = true
+    ): MqttEntityCollector {
         val configFile = mockk<YAMLConfigFile> {
             every { mqtt } returns MqttConfiguration(proxmoxGuests = proxmoxGuests, unraidVms = unraidVms)
+            every { connectivityCheck } returns ConnectivityCheckConfiguration(enabled = connectivityCheckEnabled, address = "https://example.com")
         }
         return MqttEntityCollector(
             configFile = configFile,
-            metrics = mockk<Metrics>(relaxed = true),
+            metrics = metrics,
             monitorManager = mockk(relaxed = true),
             eventManager = mockk(relaxed = true),
             containerService = mockk<ContainerService> { every { status } returns Status.Disabled },
@@ -165,5 +177,44 @@ class MqttEntityCollectorTest {
             "unraid_vm_home_assistant_running" to "OFF",
             "unraid_vm_windows_11_running" to "ON"
         )
+    }
+
+    @Test
+    fun `reports internet connectivity as unknown until the first check has completed`() {
+        // Given
+        every { metrics.networkMetrics().connectivity() } returns connectivity(connected = null, externalIp = null)
+
+        // When
+        val entities = collector().collect()
+
+        // Then
+        entities.single { it.entity.key == "connectivity" }.value shouldBe null
+    }
+
+    @Test
+    fun `leaves out the internet sensor when the connectivity check is disabled`() {
+        // Given
+        every { metrics.networkMetrics().connectivity() } returns connectivity(connected = null, externalIp = null)
+
+        // When
+        val entities = collector(connectivityCheckEnabled = false).collect()
+
+        // Then
+        entities.map { it.entity.key } shouldNotContain "connectivity"
+    }
+
+    @ParameterizedTest
+    @CsvSource("-1, false", "1024, true")
+    fun `publishes vram used only when the gpu reports it`(vramUsedBytes: Long, published: Boolean) {
+        // Given
+        every { metrics.gpuMetrics().gpuLoads() } returns listOf(
+            gpuLoad(vramUsedBytes = vramUsedBytes, vramTotalBytes = 268_435_456)
+        )
+
+        // When
+        val entities = collector().collect()
+
+        // Then
+        entities.any { it.entity.key.endsWith("_vram_used") } shouldBe published
     }
 }

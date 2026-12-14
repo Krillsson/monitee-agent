@@ -27,6 +27,7 @@ class ConnectivityCheckService(
 
     private val logger by logger()
 
+    @Volatile
     private var _connectivity: Connectivity = defaultConnectivity
 
     @Scheduled(fixedRate = 5, timeUnit = TimeUnit.MINUTES, scheduler = Threads.IO_SCHEDULER)
@@ -86,6 +87,6 @@ class ConnectivityCheckService(
 
     companion object {
         const val externalIpStoreKey = "externalIp"
-        val defaultConnectivity = Connectivity(null, null, null, false)
+        val defaultConnectivity = Connectivity(null, null, null, null)
     }
 }
