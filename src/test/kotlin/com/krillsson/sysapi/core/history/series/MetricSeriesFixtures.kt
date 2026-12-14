@@ -149,13 +149,15 @@ fun gpuLoad(
     fanPercent: Double = 0.0,
     powerDraw: Double = 0.0,
     coreClockMhz: Long = 0,
-    memoryClockMhz: Long = 0
+    memoryClockMhz: Long = 0,
+    vramUsedBytes: Long = 2_000_000_000,
+    vramTotalBytes: Long = 8_000_000_000
 ) = GpuLoad(
     id = id,
     name = "Test GPU",
     coreLoad = coreLoad,
-    vramUsedBytes = 2_000_000_000,
-    vramTotalBytes = 8_000_000_000,
+    vramUsedBytes = vramUsedBytes,
+    vramTotalBytes = vramTotalBytes,
     health = GpuHealth(temperature, fanPercent, powerDraw, coreClockMhz, memoryClockMhz)
 )
 
@@ -202,7 +204,7 @@ fun fileSystemLoad(
 )
 
 fun connectivity(
-    connected: Boolean = true,
+    connected: Boolean? = true,
     externalIp: String? = "1.2.3.4",
     previousExternalIp: String? = "1.2.3.4"
 ) = Connectivity(

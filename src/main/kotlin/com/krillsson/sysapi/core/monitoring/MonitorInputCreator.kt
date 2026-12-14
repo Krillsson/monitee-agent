@@ -878,7 +878,7 @@ class MonitorInputCreator(
         name = connectivity.externalIp.orEmpty(),
         description = null,
         maxValue = true.toConditionalValue(),
-        currentValue = connectivity.connected.toConditionalValue(),
+        currentValue = (connectivity.connected == true).toConditionalValue(),
         type = Monitor.Type.CONNECTIVITY
     )
 

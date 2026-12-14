@@ -14,6 +14,8 @@
 - Fix: S.M.A.R.T data, systemd services and journal logs are available on native images.
 - Feature: on Unraid, `operatingSystem.update` reports a newer Unraid release and the plugins are listed with their updates, with `OPERATING_SYSTEM_UPDATE_AVAILABLE` and `UPDATES_AVAILABLE` monitors.
 - Feature: `system.installedApplications` and `system.softwareUpdates` list installed packages and the updates their package manager knows about, with a `SECURITY_UPDATES_AVAILABLE` monitor.
+- Fix: the MQTT Internet sensor is unknown until the first connectivity check and is left out when the check is disabled, instead of reporting OFF.
+- Fix: GPU VRAM used is no longer published to MQTT or recorded in history as -1 when the GPU doesn't report it.
 
 ### 0.51.1
 

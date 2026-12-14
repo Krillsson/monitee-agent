@@ -104,6 +104,18 @@ class SystemLoadMetricExtractorTest {
     }
 
     @Test
+    fun `records no connectivity sample before the first check has completed`() {
+        // Given
+        val unknown = connectivity(connected = null, externalIp = null, previousExternalIp = null)
+
+        // When
+        val samples = SystemLoadMetricExtractor.connectivity(unknown, timestamp)
+
+        // Then
+        samples.shouldBeEmpty()
+    }
+
+    @Test
     fun `identifies a disk by name and keeps rates apart from counters`() {
         // Given
         val loads = listOf(diskLoad(name = "sda", readBytesPerSecond = 1024, writeBytesPerSecond = 2048))
@@ -183,6 +195,19 @@ class SystemLoadMetricExtractorTest {
         samples.valueOf(MetricId.GPU_CORE_PERCENT, "gpu-0") shouldBe 33.0
         samples.valueOf(MetricId.GPU_TEMPERATURE, "gpu-0") shouldBe 65.0
         samples.map { it.metric } shouldNotContain MetricId.GPU_POWER_DRAW
+    }
+
+    @Test
+    fun `records no vram used sample when the gpu does not report it`() {
+        // Given
+        val loads = listOf(gpuLoad(id = "gpu-0", vramUsedBytes = -1, vramTotalBytes = 268_435_456))
+
+        // When
+        val samples = SystemLoadMetricExtractor.gpus(loads, timestamp)
+
+        // Then
+        samples.map { it.metric } shouldNotContain MetricId.GPU_VRAM_USED_BYTES
+        samples.valueOf(MetricId.GPU_VRAM_TOTAL_BYTES, "gpu-0") shouldBe 268_435_456.0
     }
 }
 

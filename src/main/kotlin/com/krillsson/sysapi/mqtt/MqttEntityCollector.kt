@@ -55,6 +55,8 @@ class MqttEntityCollector(
 
     private val config = configFile.mqtt
 
+    private val connectivityCheckEnabled = configFile.connectivityCheck.enabled
+
     private var bootTime: Instant? = null
 
     private var systemInfo: SystemInfo? = null
@@ -121,7 +123,9 @@ class MqttEntityCollector(
     }
 
     private fun Entities.system(uptimeSeconds: Long, connectivity: Connectivity) {
-        binarySensor("connectivity", "Internet", connectivity.connected, deviceClass = "connectivity")
+        if (connectivityCheckEnabled) {
+            binarySensor("connectivity", "Internet", connectivity.connected, deviceClass = "connectivity")
+        }
         sensor(
             key = "boot_time",
             name = "Boot time",
@@ -265,7 +269,7 @@ class MqttEntityCollector(
                     precision = 0
                 )
             }
-            if (load.vramTotalBytes > 0) {
+            if (load.vramTotalBytes > 0 && load.vramUsedBytes >= 0) {
                 sensor(
                     key = "gpu_${slug}_vram_used",
                     name = "${load.name} VRAM used",
