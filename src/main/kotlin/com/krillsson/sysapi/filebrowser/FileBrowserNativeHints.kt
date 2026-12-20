@@ -19,10 +19,13 @@ import com.krillsson.sysapi.graphql.mutations.RestoreFromTrashInput
 import com.krillsson.sysapi.graphql.mutations.RestoreFromTrashOutput
 import com.krillsson.sysapi.graphql.mutations.SaveTextFileInput
 import com.krillsson.sysapi.graphql.mutations.SaveTextFileOutput
+import org.springframework.aot.hint.MemberCategory
+import org.springframework.aot.hint.annotation.RegisterReflection
 import org.springframework.aot.hint.annotation.RegisterReflectionForBinding
 import org.springframework.context.annotation.Configuration
 
 @Configuration(proxyBeanMethods = false)
+@RegisterReflection(classes = [ThumbnailService::class], memberCategories = [MemberCategory.INVOKE_DECLARED_CONSTRUCTORS])
 @RegisterReflectionForBinding(
     FileBrowserLimits::class,
     FileEntry::class,

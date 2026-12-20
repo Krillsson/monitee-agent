@@ -30,10 +30,13 @@ import com.krillsson.sysapi.graphql.mutations.UpdateDockerContainerOutputStarted
 import com.krillsson.sysapi.graphql.mutations.UpdateDockerContainersInput
 import com.krillsson.sysapi.graphql.mutations.UpdateDockerContainersOutputFailed
 import com.krillsson.sysapi.graphql.mutations.UpdateDockerContainersOutputStarted
+import org.springframework.aot.hint.MemberCategory
+import org.springframework.aot.hint.annotation.RegisterReflection
 import org.springframework.aot.hint.annotation.RegisterReflectionForBinding
 import org.springframework.context.annotation.Configuration
 
 @Configuration(proxyBeanMethods = false)
+@RegisterReflection(classes = [SelfContainer::class], memberCategories = [MemberCategory.INVOKE_DECLARED_CONSTRUCTORS])
 @RegisterReflectionForBinding(
     DockerConfigFile::class,
     AuthConfig::class,
