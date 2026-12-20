@@ -11,10 +11,6 @@ import org.springframework.aot.hint.annotation.RegisterReflectionForBinding
 import org.springframework.context.annotation.Configuration
 
 @Configuration(proxyBeanMethods = false)
-@RegisterReflection(
-    classes = [BtrfsProvider::class, MdProvider::class, UnraidProvider::class, ZfsProvider::class],
-    memberCategories = [MemberCategory.INVOKE_DECLARED_CONSTRUCTORS]
-)
 @RegisterReflectionForBinding(
     StoragePool::class,
     StoragePoolDevice::class,
@@ -29,3 +25,10 @@ import org.springframework.context.annotation.Configuration
     StoragePoolInfoUnavailable::class,
 )
 class StoragePoolNativeHints
+
+@Configuration(proxyBeanMethods = false)
+@RegisterReflection(
+    classes = [BtrfsProvider::class, MdProvider::class, UnraidProvider::class, ZfsProvider::class],
+    memberCategories = [MemberCategory.INVOKE_DECLARED_CONSTRUCTORS]
+)
+class StoragePoolConstructorHints

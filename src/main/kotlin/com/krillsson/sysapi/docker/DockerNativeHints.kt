@@ -36,7 +36,6 @@ import org.springframework.aot.hint.annotation.RegisterReflectionForBinding
 import org.springframework.context.annotation.Configuration
 
 @Configuration(proxyBeanMethods = false)
-@RegisterReflection(classes = [SelfContainer::class], memberCategories = [MemberCategory.INVOKE_DECLARED_CONSTRUCTORS])
 @RegisterReflectionForBinding(
     DockerConfigFile::class,
     AuthConfig::class,
@@ -70,3 +69,7 @@ import org.springframework.context.annotation.Configuration
     DockerContainerBatchUpdateJobState::class,
 )
 class DockerNativeHints
+
+@Configuration(proxyBeanMethods = false)
+@RegisterReflection(classes = [SelfContainer::class], memberCategories = [MemberCategory.INVOKE_DECLARED_CONSTRUCTORS])
+class DockerConstructorHints

@@ -25,7 +25,6 @@ import org.springframework.aot.hint.annotation.RegisterReflectionForBinding
 import org.springframework.context.annotation.Configuration
 
 @Configuration(proxyBeanMethods = false)
-@RegisterReflection(classes = [ThumbnailService::class], memberCategories = [MemberCategory.INVOKE_DECLARED_CONSTRUCTORS])
 @RegisterReflectionForBinding(
     FileBrowserLimits::class,
     FileEntry::class,
@@ -67,3 +66,7 @@ import org.springframework.context.annotation.Configuration
     EmptyTrashInput::class,
 )
 class FileBrowserNativeHints
+
+@Configuration(proxyBeanMethods = false)
+@RegisterReflection(classes = [ThumbnailService::class], memberCategories = [MemberCategory.INVOKE_DECLARED_CONSTRUCTORS])
+class FileBrowserConstructorHints

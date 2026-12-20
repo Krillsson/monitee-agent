@@ -13,7 +13,6 @@ import org.springframework.aot.hint.annotation.RegisterReflectionForBinding
 import org.springframework.context.annotation.Configuration
 
 @Configuration(proxyBeanMethods = false)
-@RegisterReflection(classes = [UnraidHost::class], memberCategories = [MemberCategory.INVOKE_DECLARED_CONSTRUCTORS])
 @RegisterReflectionForBinding(
     InstalledApplicationsAvailable::class,
     InstalledApplicationsUnavailable::class,
@@ -26,3 +25,7 @@ import org.springframework.context.annotation.Configuration
     UpdateClassification::class,
 )
 class SoftwareUpdatesNativeHints
+
+@Configuration(proxyBeanMethods = false)
+@RegisterReflection(classes = [UnraidHost::class], memberCategories = [MemberCategory.INVOKE_DECLARED_CONSTRUCTORS])
+class SoftwareUpdatesConstructorHints
