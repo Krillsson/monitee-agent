@@ -1,5 +1,8 @@
 ### Unreleased
 
+- Update Kotlin to 2.4.
+- Fix: asking for a disk, filesystem or GPU that doesn't exist answers null instead of failing.
+
 ### 0.52.0
 
 - Feature: `notificationLog` lists everything that could notify and whether it was sent, withheld and why, or only recorded, kept for 30 days under `notifications.log`. Docs [docs/notifications.md](docs/notifications.md#notification-log)

@@ -23,9 +23,9 @@ fun oshi.software.os.OperatingSystem.asOperatingSystem(): OperatingSystem {
         manufacturer,
         family,
         OperatingSystem.VersionInfo(
-            versionInfo.version,
+            versionInfo.version.orEmpty(),
             versionInfo.codeName.orEmpty(),
-            versionInfo.buildNumber
+            versionInfo.buildNumber.orEmpty()
         )
     )
 }

@@ -1,6 +1,5 @@
 import com.github.jengelman.gradle.plugins.shadow.transformers.PropertiesFileTransformer
 import org.redline_rpm.header.Flags
-import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 buildscript {
     dependencies {
@@ -17,11 +16,11 @@ plugins {
     id 'io.spring.dependency-management' version '1.1.4'
     id 'org.hibernate.orm' version '6.5.3.Final'
     id 'org.graalvm.buildtools.native' version '1.1.6'
-    id 'org.jetbrains.kotlin.jvm' version '1.9.22'
-    id 'org.jetbrains.kotlin.plugin.spring' version '1.9.22'
-    id 'org.jetbrains.kotlin.plugin.jpa' version '1.9.22'
+    id 'org.jetbrains.kotlin.jvm' version '2.4.21'
+    id 'org.jetbrains.kotlin.plugin.spring' version '2.4.21'
+    id 'org.jetbrains.kotlin.plugin.jpa' version '2.4.21'
     id 'com.github.gmazzo.buildconfig' version '5.3.5'
-    id "org.jetbrains.kotlin.plugin.allopen" version "1.9.22"
+    id "org.jetbrains.kotlin.plugin.allopen" version "2.4.21"
     id "com.google.cloud.tools.jib" version "3.4.1"
     id "com.github.johnrengelman.shadow" version "8.1.1"
     id "com.netflix.nebula.ospackage" version "11.10.0"
@@ -409,10 +408,10 @@ task packageWindowsInstaller(type: io.github.fvarrui.javapackager.gradle.Package
     }
 }
 
-tasks.withType(KotlinCompile) {
-    kotlinOptions {
-        freeCompilerArgs += '-Xjsr305=strict'
-        jvmTarget = '21'
+kotlin {
+    compilerOptions {
+        freeCompilerArgs.add('-Xjsr305=strict')
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21
     }
 }
 

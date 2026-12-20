@@ -22,21 +22,21 @@ class CachingFileSystemMetrics(private val fileSystemMetrics: FileSystemMetrics,
         { fileSystemMetrics.fileSystemLoads() },
         cacheConfiguration.duration, cacheConfiguration.unit
     )
-    private val fileSystemQueryCache: LoadingCache<String, FileSystem?> = CacheBuilder.newBuilder()
+    private val fileSystemQueryCache: LoadingCache<String, Optional<FileSystem>> = CacheBuilder.newBuilder()
         .expireAfterWrite(cacheConfiguration.duration, cacheConfiguration.unit)
-        .build(object : CacheLoader<String, FileSystem>() {
+        .build(object : CacheLoader<String, Optional<FileSystem>>() {
             @Throws(Exception::class)
-            override fun load(s: String): FileSystem? {
-                return fileSystemMetrics.fileSystemById(s)
+            override fun load(s: String): Optional<FileSystem> {
+                return Optional.ofNullable(fileSystemMetrics.fileSystemById(s))
             }
         })
-    private val fileSystemLoadsQueryCache: LoadingCache<String, FileSystemLoad?> =
+    private val fileSystemLoadsQueryCache: LoadingCache<String, Optional<FileSystemLoad>> =
         CacheBuilder.newBuilder()
             .expireAfterWrite(cacheConfiguration.duration, cacheConfiguration.unit)
-            .build(object : CacheLoader<String, FileSystemLoad?>() {
+            .build(object : CacheLoader<String, Optional<FileSystemLoad>>() {
                 @Throws(Exception::class)
-                override fun load(s: String): FileSystemLoad? {
-                    return fileSystemMetrics.fileSystemLoadById(s)
+                override fun load(s: String): Optional<FileSystemLoad> {
+                    return Optional.ofNullable(fileSystemMetrics.fileSystemLoadById(s))
                 }
             })
 
@@ -49,11 +49,11 @@ class CachingFileSystemMetrics(private val fileSystemMetrics: FileSystemMetrics,
     }
 
     override fun fileSystemById(id: String): FileSystem? {
-        return fileSystemQueryCache.getUnchecked(id)
+        return fileSystemQueryCache.getUnchecked(id).orElse(null)
     }
 
     override fun fileSystemLoadById(id: String): FileSystemLoad? {
-        return fileSystemLoadsQueryCache.getUnchecked(id)
+        return fileSystemLoadsQueryCache.getUnchecked(id).orElse(null)
     }
 
     override fun fileSystemEvents(): Flux<List<FileSystemLoad>> {

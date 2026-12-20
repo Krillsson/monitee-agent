@@ -11,6 +11,7 @@ import com.krillsson.sysapi.core.domain.gpu.GpuLoad
 import com.krillsson.sysapi.core.metrics.GpuMetrics
 import oshi.hardware.Display
 import reactor.core.publisher.Flux
+import java.util.Optional
 
 class CachingGpuMetrics(
     private val gpuMetrics: GpuMetrics,
@@ -28,12 +29,12 @@ class CachingGpuMetrics(
         Suppliers.synchronizedSupplier { gpuMetrics.gpuLoads() },
         cacheConfiguration.duration, cacheConfiguration.unit
     )
-    private val gpuLoadsQueryCache: LoadingCache<String, GpuLoad?> = CacheBuilder.newBuilder()
+    private val gpuLoadsQueryCache: LoadingCache<String, Optional<GpuLoad>> = CacheBuilder.newBuilder()
         .expireAfterWrite(cacheConfiguration.duration, cacheConfiguration.unit)
-        .build(object : CacheLoader<String, GpuLoad?>() {
+        .build(object : CacheLoader<String, Optional<GpuLoad>>() {
             @Throws(Exception::class)
-            override fun load(key: String): GpuLoad? {
-                return gpuMetrics.gpuLoadById(key)
+            override fun load(key: String): Optional<GpuLoad> {
+                return Optional.ofNullable(gpuMetrics.gpuLoadById(key))
             }
         })
 
@@ -50,7 +51,7 @@ class CachingGpuMetrics(
     }
 
     override fun gpuLoadById(id: String): GpuLoad? {
-        return gpuLoadsQueryCache.getUnchecked(id)
+        return gpuLoadsQueryCache.getUnchecked(id).orElse(null)
     }
 
     override fun gpuLoadEvents(): Flux<List<GpuLoad>> {
