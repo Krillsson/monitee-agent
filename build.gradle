@@ -257,6 +257,14 @@ shadowDistZip {
     }
 }
 
+// kotlin-reflect 2.3.20 replaced its implementation with one that keeps the metadata of every class it has
+// reflected on, which doubles the live heap. 2.3.10 is the last release before it and reads 2.4 metadata.
+dependencyManagement {
+    dependencies {
+        dependency 'org.jetbrains.kotlin:kotlin-reflect:2.3.10'
+    }
+}
+
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     implementation 'org.springframework.boot:spring-boot-starter-security'
