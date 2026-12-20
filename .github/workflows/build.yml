@@ -62,7 +62,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.CHECKOUT_REF }}
-      # Gradle 8.8 cannot compile a Groovy build script on JDK 25, so the daemon
+      # Gradle 8.14 cannot compile a Groovy build script on JDK 25, so the daemon
       # stays on 21 and only native-image runs on GraalVM 25 via GRAALVM_HOME.
       - uses: actions/setup-java@v4
         with:

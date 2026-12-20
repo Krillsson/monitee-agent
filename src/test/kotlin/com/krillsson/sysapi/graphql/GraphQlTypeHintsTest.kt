@@ -86,10 +86,10 @@ class GraphQlTypeHintsTest {
     private fun polymorphicMemberNames(registry: TypeDefinitionRegistry): Set<String> {
         val interfaces = registry.getTypes(InterfaceTypeDefinition::class.java).map { it.name }.toSet()
         val unionMembers = registry.getTypes(UnionTypeDefinition::class.java)
-            .flatMap { union -> union.memberTypes.map { (it as graphql.language.TypeName).name } }
+            .flatMap { union -> union.memberTypes.mapNotNull { (it as graphql.language.TypeName).name } }
         val implementations = registry.getTypes(ObjectTypeDefinition::class.java)
             .filter { type -> type.implements.any { (it as graphql.language.TypeName).name in interfaces } }
-            .map { it.name }
+            .mapNotNull { it.name }
         return (unionMembers + implementations).toSet()
     }
 

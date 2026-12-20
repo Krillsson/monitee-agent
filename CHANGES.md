@@ -1,6 +1,7 @@
 ### Unreleased
 
 - Update Kotlin to 2.4.
+- Update Spring Boot to 4.2.
 - Fix: asking for a disk, filesystem or GPU that doesn't exist answers null instead of failing.
 
 ### 0.52.0

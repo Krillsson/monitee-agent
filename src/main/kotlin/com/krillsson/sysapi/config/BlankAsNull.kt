@@ -11,7 +11,7 @@ class BlankAsNull(parent: BindHandler) : AbstractBindHandler(parent) {
 
     private val types = mutableMapOf<ConfigurationPropertyName, Class<*>?>()
 
-    override fun <T : Any?> onStart(
+    override fun <T : Any> onStart(
         name: ConfigurationPropertyName,
         target: Bindable<T>,
         context: BindContext

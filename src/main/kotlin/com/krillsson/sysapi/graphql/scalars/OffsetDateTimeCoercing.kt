@@ -48,7 +48,7 @@ class OffsetDateTimeCoercing : Coercing<OffsetDateTime, OffsetDateTime> {
         if (input !is StringValue) {
             throw CoercingParseLiteralException("Expected AST type 'StringValue' but was '" + input::class.java.simpleName.toString() + "'.")
         }
-        return parseOffsetDateTime(input.value, Function { message: String? -> CoercingParseLiteralException(message) })
+        return parseOffsetDateTime(input.value.orEmpty(), Function { message: String? -> CoercingParseLiteralException(message) })
     }
 
     companion object {

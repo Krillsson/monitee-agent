@@ -49,7 +49,7 @@ class LocalDateTimeCoercing : Coercing<LocalDateTime, LocalDateTime> {
         if (input !is StringValue) {
             throw CoercingParseLiteralException("Expected AST type 'StringValue' but was '" + input::class.java.simpleName.toString() + "'.")
         }
-        return parseLocalDateTime(input.value, Function { message: String? -> CoercingParseLiteralException(message) })
+        return parseLocalDateTime(input.value.orEmpty(), Function { message: String? -> CoercingParseLiteralException(message) })
     }
 
     companion object {

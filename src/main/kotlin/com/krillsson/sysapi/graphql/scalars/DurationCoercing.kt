@@ -40,7 +40,7 @@ class DurationCoercing : Coercing<Duration?, String> {
 
     override fun parseLiteral(input: Any): Duration {
         if (input is StringValue) {
-            return parseDuration(input.value, Function { message: String? -> CoercingParseLiteralException(message) })
+            return parseDuration(input.value.orEmpty(), Function { message: String? -> CoercingParseLiteralException(message) })
         }
         if (input is IntValue) {
             return parseDuration(

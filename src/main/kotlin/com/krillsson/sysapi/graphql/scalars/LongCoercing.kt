@@ -28,7 +28,7 @@ class LongCoercing : Coercing<Long?, String?> {
         return try {
             when (input) {
                 is String -> input.toLong()
-                is StringValue -> input.value.toLong()
+                is StringValue -> input.value.orEmpty().toLong()
                 is IntValue -> input.value.toLong()
                 is Int -> input.toLong()
                 is Long -> input

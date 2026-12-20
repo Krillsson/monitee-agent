@@ -45,7 +45,7 @@ class InstantCoercing : Coercing<Instant?, String> {
 
     override fun parseLiteral(input: Any): Instant {
         if (input is StringValue) {
-            return parseInstant(input.value, Function { message: String? -> CoercingParseLiteralException(message) })
+            return parseInstant(input.value.orEmpty(), Function { message: String? -> CoercingParseLiteralException(message) })
         }
         if (input is IntValue) {
             return parseInstant(

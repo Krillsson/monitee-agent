@@ -3,8 +3,8 @@ package com.krillsson.sysapi.persistence
 import com.zaxxer.hikari.HikariDataSource
 import org.hibernate.cfg.AvailableSettings
 import org.hibernate.resource.jdbc.spi.PhysicalConnectionHandlingMode
-import org.springframework.boot.autoconfigure.jdbc.DataSourceProperties
-import org.springframework.boot.autoconfigure.orm.jpa.HibernatePropertiesCustomizer
+import org.springframework.boot.jdbc.autoconfigure.DataSourceProperties
+import org.springframework.boot.hibernate.autoconfigure.HibernatePropertiesCustomizer
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.jdbc.datasource.LazyConnectionDataSourceProxy

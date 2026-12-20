@@ -62,7 +62,7 @@ class SchemaKotlinTypesTest {
     private fun Type<*>.name(): String = when (this) {
         is NonNullType -> type.name()
         is ListType -> type.name()
-        else -> (this as TypeName).name
+        else -> (this as TypeName).name.orEmpty()
     }
 
     private fun schemaField(mapping: Mapping) = schemaFields.getValue(mapping.typeName).getValue(mapping.field)
