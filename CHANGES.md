@@ -1,5 +1,7 @@
 ### Unreleased
 
+- GraphQL queries nested deeper than 20 levels or selecting more than 1000 fields are refused, configurable with `graphQl.maxQueryDepth` and `graphQl.maxQueryComplexity`.
+
 ### 0.52.0
 
 - Feature: `notificationLog` lists everything that could notify and whether it was sent, withheld and why, or only recorded, kept for 30 days under `notifications.log`. Docs [docs/notifications.md](docs/notifications.md#notification-log)
