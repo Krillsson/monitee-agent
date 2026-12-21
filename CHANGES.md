@@ -1,5 +1,7 @@
 ### Unreleased
 
+- The .deb installs `/opt/sys-api` owned by root and no longer writable by other users, with `config` and `data` readable by root only.
+
 ### 0.52.0
 
 - Feature: `notificationLog` lists everything that could notify and whether it was sent, withheld and why, or only recorded, kept for 30 days under `notifications.log`. Docs [docs/notifications.md](docs/notifications.md#notification-log)
