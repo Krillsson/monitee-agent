@@ -248,7 +248,8 @@ mqtt:
 mDNS:
   enabled: true
 upnp:
-  enabled: true
+  # asks the router to forward the HTTPS port. Skipped while user.password is the default one
+  enabled: false
 forwardHttpToHttps: false
 graphQl:
   # print slow queries and field resolving to the log
