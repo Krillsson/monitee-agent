@@ -113,6 +113,7 @@
       {
         "name": "cookieProcessorCustomizer",
         "parameterTypes": [
+          "boolean",
           "int"
         ]
       },
@@ -11360,7 +11361,10 @@
       {
         "name": "securityFilterChain",
         "parameterTypes": [
-          "org.springframework.security.config.annotation.web.builders.HttpSecurity"
+          "org.springframework.security.config.annotation.web.builders.HttpSecurity",
+          "com.krillsson.sysapi.config.YAMLConfigFile",
+          "int",
+          "int"
         ]
       },
       {

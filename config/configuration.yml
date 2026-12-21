@@ -249,6 +249,7 @@ mDNS:
   enabled: true
 upnp:
   enabled: true
+# redirect requests on the HTTP port (http.port) to HTTPS (server.port)
 forwardHttpToHttps: false
 graphQl:
   # print slow queries and field resolving to the log

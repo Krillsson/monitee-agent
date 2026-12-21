@@ -116,12 +116,17 @@ class SysApiConfiguration {
     }
 
     @Bean
-    fun cookieProcessorCustomizer(@Value("\${http.port}") httpPort: Int): WebServerFactoryCustomizer<TomcatServletWebServerFactory> {
+    fun cookieProcessorCustomizer(
+        @Value("\${http.enabled:true}") httpEnabled: Boolean,
+        @Value("\${http.port}") httpPort: Int
+    ): WebServerFactoryCustomizer<TomcatServletWebServerFactory> {
         return WebServerFactoryCustomizer<TomcatServletWebServerFactory> { factory: TomcatServletWebServerFactory ->
-            // also listen on http
-            val connector = Connector()
-            connector.setPort(httpPort)
-            factory.addAdditionalTomcatConnectors(connector)
+            if (httpEnabled) {
+                // also listen on http
+                val connector = Connector()
+                connector.setPort(httpPort)
+                factory.addAdditionalTomcatConnectors(connector)
+            }
         }
     }
 

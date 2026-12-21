@@ -1,5 +1,8 @@
 ### Unreleased
 
+- Fix: `forwardHttpToHttps` redirects requests on the HTTP port to HTTPS.
+- `http.enabled=false` in `application.properties` stops the agent from listening on the HTTP port.
+
 ### 0.52.0
 
 - Feature: `notificationLog` lists everything that could notify and whether it was sent, withheld and why, or only recorded, kept for 30 days under `notifications.log`. Docs [docs/notifications.md](docs/notifications.md#notification-log)
