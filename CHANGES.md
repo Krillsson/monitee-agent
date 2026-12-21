@@ -1,5 +1,8 @@
 ### Unreleased
 
+- UPnP port forwarding is off in the shipped configuration and is skipped while `user.password` is the default one, which is logged as a warning at startup.
+- An address that fails to sign in ten times in a row is answered with 429 for five minutes.
+
 ### 0.52.0
 
 - Feature: `notificationLog` lists everything that could notify and whether it was sent, withheld and why, or only recorded, kept for 30 days under `notifications.log`. Docs [docs/notifications.md](docs/notifications.md#notification-log)

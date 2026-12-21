@@ -1,6 +1,8 @@
 package com.krillsson.sysapi.security
 
+import com.krillsson.sysapi.USER_CONFIG
 import com.krillsson.sysapi.config.YAMLConfigFile
+import com.krillsson.sysapi.util.logger
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -10,17 +12,22 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.security.web.SecurityFilterChain
+import org.springframework.security.web.authentication.www.BasicAuthenticationFilter
+import java.time.Clock
 
 @Configuration
 @EnableWebSecurity
 class WebSecurityConfig {
 
+    private val logger by logger()
+
     @Bean
-    fun securityFilterChain(http: HttpSecurity): SecurityFilterChain? {
+    fun securityFilterChain(http: HttpSecurity, clock: Clock): SecurityFilterChain? {
         http.requestCache { it.disable() }
         http.logout { it.disable() }
         http.csrf { it.disable() }
         http.servletApi { it.disable() }
+        http.addFilterBefore(SignInThrottleFilter(SignInThrottle(clock)), BasicAuthenticationFilter::class.java)
 
         return http.authorizeHttpRequests { authorizationManagerRequestMatcherRegistry ->
             authorizationManagerRequestMatcherRegistry
@@ -33,6 +40,9 @@ class WebSecurityConfig {
 
     @Autowired
     fun configure(auth: AuthenticationManagerBuilder, yamlConfigFile: YAMLConfigFile, passwordEncoder: PasswordEncoder) {
+        if (yamlConfigFile.user.hasDefaultPassword) {
+            logger.warn("user.password in $USER_CONFIG is still the default one. Change it before exposing the agent outside this machine")
+        }
         auth
             .inMemoryAuthentication()
             .withUser(yamlConfigFile.user.username)
