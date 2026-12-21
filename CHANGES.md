@@ -1,5 +1,7 @@
 ### Unreleased
 
+- Feature: `SYSTEMD_SERVICE_FAILED`, `WINDOWS_SERVICE_RUNNING`, `CONTAINER_HEALTHY` and `CPU_IOWAIT` monitors, and `ioWaitPercentage` on `ProcessorMetrics`.
+
 ### 0.52.0
 
 - Feature: `notificationLog` lists everything that could notify and whether it was sent, withheld and why, or only recorded, kept for 30 days under `notifications.log`. Docs [docs/notifications.md](docs/notifications.md#notification-log)

@@ -102,6 +102,7 @@ fun configWithSeriesRetention(
 
 fun cpuLoad(
     usagePercentage: Double = 42.0,
+    ioWaitPercentage: Double = 0.0,
     temperatures: List<Double> = listOf(50.0, 60.0),
     fanPercent: Double = 0.0,
     fanRpm: Double = 0.0,
@@ -109,6 +110,7 @@ fun cpuLoad(
     threadCount: Int = 200
 ) = CpuLoad(
     usagePercentage = usagePercentage,
+    ioWaitPercentage = ioWaitPercentage,
     systemLoadAverage = 1.0,
     loadAverages = LoadAverages(1.0, 2.0, 3.0),
     coreLoads = emptyList(),
