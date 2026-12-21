@@ -253,6 +253,9 @@ forwardHttpToHttps: false
 graphQl:
   # print slow queries and field resolving to the log
   instrumentation: false
+  # queries nested deeper or selecting more fields than this are refused
+  maxQueryDepth: 20
+  maxQueryComplexity: 1000
 # Keep in mind that this feature doesn't work well with proxies
 # It doesn't work domain names either
 # I recommend terminating the SSL in a proxy instead, or a cloudflare tunnel
