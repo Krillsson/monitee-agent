@@ -11360,7 +11360,8 @@
       {
         "name": "securityFilterChain",
         "parameterTypes": [
-          "org.springframework.security.config.annotation.web.builders.HttpSecurity"
+          "org.springframework.security.config.annotation.web.builders.HttpSecurity",
+          "java.time.Clock"
         ]
       },
       {
