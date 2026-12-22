@@ -1,5 +1,12 @@
 ### Unreleased
 
+- UPnP port forwarding is off in the shipped configuration and is skipped while `user.password` is the default one, which is logged as a warning at startup.
+- An address that fails to sign in ten times in a row is answered with 429 for five minutes.
+- Feature: `SYSTEMD_SERVICE_FAILED`, `WINDOWS_SERVICE_RUNNING`, `CONTAINER_HEALTHY` and `CPU_IOWAIT` monitors, and `ioWaitPercentage` on `ProcessorMetrics`.
+- The .deb installs `/opt/sys-api` owned by root and no longer writable by other users, with `config` and `data` readable by root only.
+- Fix: `forwardHttpToHttps` redirects requests on the HTTP port to HTTPS.
+- `http.enabled=false` in `application.properties` stops the agent from listening on the HTTP port.
+- GraphQL queries nested deeper than 20 levels or selecting more than 1000 fields are refused, configurable with `graphQl.maxQueryDepth` and `graphQl.maxQueryComplexity`.
 - Update Kotlin to 2.4.
 - Fix: asking for a disk, filesystem or GPU that doesn't exist answers null instead of failing.
 

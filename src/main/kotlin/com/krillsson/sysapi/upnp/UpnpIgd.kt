@@ -1,5 +1,6 @@
 package com.krillsson.sysapi.upnp
 
+import com.krillsson.sysapi.USER_CONFIG
 import com.krillsson.sysapi.config.YAMLConfigFile
 import com.krillsson.sysapi.util.logger
 import jakarta.annotation.PostConstruct
@@ -28,27 +29,33 @@ class UpnpIgd(
 
     @PostConstruct
     fun start() {
-        if (configuration.upnp.enabled) {
-            try {
-                httpsPort().let { port ->
-                    getActiveGateway()?.let { activeGW ->
-                        logger.info("Attempting to open $port using UPnP-IGD")
-                        val localAddress = activeGW.localAddress
-                        when (checkPortAvailability(activeGW, port)) {
-                            PortMappingAvailability.Available -> {
-                                if (requestPortMapping(activeGW, port, localAddress)) {
-                                    mappedGateway = activeGW
-                                }
-                            }
+        when {
+            !configuration.upnp.enabled -> Unit
+            configuration.user.hasDefaultPassword -> logger.warn("Not opening the HTTPS port with UPnP-IGD while user.password in $USER_CONFIG is the default one")
+            else -> mapHttpsPort()
+        }
+    }
 
-                            PortMappingAvailability.AlreadyMappedToThisDevice -> mappedGateway = activeGW
-                            PortMappingAvailability.AlreadyMappedToAnotherDevice -> Unit
+    private fun mapHttpsPort() {
+        try {
+            httpsPort().let { port ->
+                getActiveGateway()?.let { activeGW ->
+                    logger.info("Attempting to open $port using UPnP-IGD")
+                    val localAddress = activeGW.localAddress
+                    when (checkPortAvailability(activeGW, port)) {
+                        PortMappingAvailability.Available -> {
+                            if (requestPortMapping(activeGW, port, localAddress)) {
+                                mappedGateway = activeGW
+                            }
                         }
+
+                        PortMappingAvailability.AlreadyMappedToThisDevice -> mappedGateway = activeGW
+                        PortMappingAvailability.AlreadyMappedToAnotherDevice -> Unit
                     }
                 }
-            } catch (exception: Exception) {
-                logger.error("Error occurred while performing UPnP-IGD mapping", exception)
             }
+        } catch (exception: Exception) {
+            logger.error("Error occurred while performing UPnP-IGD mapping", exception)
         }
     }
 

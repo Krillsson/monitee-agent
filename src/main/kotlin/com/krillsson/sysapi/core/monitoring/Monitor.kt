@@ -47,7 +47,11 @@ abstract class Monitor<out T : MonitoredValue> {
         UNRAID_VM_RUNNING(ValueType.Conditional),
         SECURITY_UPDATES_AVAILABLE(ValueType.Conditional),
         UPDATES_AVAILABLE(ValueType.Conditional),
-        OPERATING_SYSTEM_UPDATE_AVAILABLE(ValueType.Conditional)
+        OPERATING_SYSTEM_UPDATE_AVAILABLE(ValueType.Conditional),
+        SYSTEMD_SERVICE_FAILED(ValueType.Conditional),
+        WINDOWS_SERVICE_RUNNING(ValueType.Conditional),
+        CONTAINER_HEALTHY(ValueType.Conditional),
+        CPU_IOWAIT(ValueType.Fractional)
     }
 
     enum class ValueType {

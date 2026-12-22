@@ -22,11 +22,17 @@ class MonitoredValueFormatter(
             Monitor.Type.NETWORK_UPLOAD_RATE -> byteFormatter.formatNetworkRate((value as MonitoredValue.NumericalValue).value)
             Monitor.Type.NETWORK_DOWNLOAD_RATE -> byteFormatter.formatNetworkRate((value as MonitoredValue.NumericalValue).value)
             Monitor.Type.CONTAINER_RUNNING,
+            Monitor.Type.WINDOWS_SERVICE_RUNNING,
             Monitor.Type.PROXMOX_GUEST_RUNNING,
             Monitor.Type.UNRAID_VM_RUNNING -> if ((value as MonitoredValue.ConditionalValue).value) "running" else "stopped"
             Monitor.Type.SECURITY_UPDATES_AVAILABLE,
             Monitor.Type.UPDATES_AVAILABLE,
             Monitor.Type.OPERATING_SYSTEM_UPDATE_AVAILABLE -> if ((value as MonitoredValue.ConditionalValue).value) "installed" else "available"
+            Monitor.Type.SYSTEMD_SERVICE_FAILED -> if ((value as MonitoredValue.ConditionalValue).value) "active" else "failed"
+            Monitor.Type.CONTAINER_HEALTHY -> if ((value as MonitoredValue.ConditionalValue).value) "healthy" else "unhealthy"
+            Monitor.Type.CPU_IOWAIT -> formatPercent(
+                (value as MonitoredValue.FractionalValue).value
+            )
             Monitor.Type.PROCESS_MEMORY_SPACE -> byteFormatter.format((value as MonitoredValue.NumericalValue).value)
             Monitor.Type.PROCESS_CPU_LOAD -> formatPercent(
                 (value as MonitoredValue.FractionalValue).value

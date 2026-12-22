@@ -1,5 +1,7 @@
 #!/bin/bash
-chmod -R 777 /opt/sys-api
+chown -R root:root /opt/sys-api
+chmod -R go-w /opt/sys-api
+chmod -R go-rwx /opt/sys-api/config /opt/sys-api/data
 systemctl daemon-reload
 echo "Enabling System API daemon service."
 if [[ -f "/lib/systemd/system/sys-api.service" ]]; then

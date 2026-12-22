@@ -75,9 +75,14 @@ object NotificationEmoji {
         Monitor.Type.NETWORK_DOWNLOAD_RATE -> Emoji("🌐", "globe_with_meridians")
 
         Monitor.Type.CONTAINER_RUNNING,
+        Monitor.Type.CONTAINER_HEALTHY,
         Monitor.Type.CONTAINER_UPDATE_AVAILABLE -> Emoji("🐳", "whale")
 
-        Monitor.Type.PROCESS_EXISTS -> Emoji("⚙️", "gear")
+        Monitor.Type.PROCESS_EXISTS,
+        Monitor.Type.SYSTEMD_SERVICE_FAILED,
+        Monitor.Type.WINDOWS_SERVICE_RUNNING -> Emoji("⚙️", "gear")
+
+        Monitor.Type.CPU_IOWAIT -> Emoji("⏳", "hourglass_flowing_sand")
 
         Monitor.Type.CONNECTIVITY -> Emoji("📡", "satellite_antenna")
 

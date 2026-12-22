@@ -76,7 +76,11 @@ fun <E : Enum<E>> Monitor.Type.toEnumEntries(): EnumEntries<E>? =
         Monitor.Type.UNRAID_VM_RUNNING,
         Monitor.Type.SECURITY_UPDATES_AVAILABLE,
         Monitor.Type.UPDATES_AVAILABLE,
-        Monitor.Type.OPERATING_SYSTEM_UPDATE_AVAILABLE -> null
+        Monitor.Type.OPERATING_SYSTEM_UPDATE_AVAILABLE,
+        Monitor.Type.SYSTEMD_SERVICE_FAILED,
+        Monitor.Type.WINDOWS_SERVICE_RUNNING,
+        Monitor.Type.CONTAINER_HEALTHY,
+        Monitor.Type.CPU_IOWAIT -> null
     }
 
 

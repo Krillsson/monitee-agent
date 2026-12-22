@@ -231,6 +231,9 @@ type Processor {
 
 type ProcessorMetrics {
     usagePercentage: Float!
+    # Percent of CPU time spent idle while waiting for disk or network I/O since the previous
+    # sample. Only Linux reports it, it reads 0 elsewhere
+    ioWaitPercentage: Float!
     systemLoadAverage: Float! @deprecated(reason: "Replaced by much more detailed loadAverages field")
     loadAverages: LoadAverages!
     processCount: Int!

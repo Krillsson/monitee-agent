@@ -25,6 +25,8 @@ class DefaultCpuLoadMetrics(
 
     val logger by logger()
 
+    data class SystemUsage(val usagePercentage: Double, val ioWaitPercentage: Double)
+
     private val cpuLoadMetric = Sinks.many()
         .replay()
         .latest<CpuLoad>()
@@ -37,20 +39,21 @@ class DefaultCpuLoadMetrics(
     }
 
     var coreLoads = updateCoreLoads()
-    var systemUsage = updateSystemUsagePercent()
+    var systemUsage = updateSystemUsage()
     var loadAverages = updateLoadAverage()
 
     @Scheduled(fixedRate = 5, timeUnit = TimeUnit.SECONDS, scheduler = Threads.SAMPLING_SCHEDULER)
     fun run() {
         coreLoads = updateCoreLoads()
-        systemUsage = updateSystemUsagePercent()
+        systemUsage = updateSystemUsage()
         loadAverages = updateLoadAverage()
         cpuLoadMetric.tryEmitNext(createCpuLoad())
     }
 
     fun createCpuLoad(): CpuLoad {
         return CpuLoad(
-            systemUsage,
+            systemUsage.usagePercentage,
+            systemUsage.ioWaitPercentage,
             (loadAverages.oneMinute * 100.0).round(2),
             loadAverages,
             coreLoads,
@@ -64,8 +67,12 @@ class DefaultCpuLoadMetrics(
         return cpuLoadMetric.asFlux()
     }
 
-    private fun updateSystemUsagePercent(): Double {
-        return (100.0 * processorTicks()).round(2)
+    private fun updateSystemUsage(): SystemUsage {
+        val ticks = processor.systemCpuLoadTicks
+        val usage = processor.getSystemCpuLoadBetweenTicks(oldTicks)
+        val ioWait = ticks.ioWaitFractionSince(oldTicks)
+        oldTicks = ticks
+        return SystemUsage((100.0 * usage).round(2), (100.0 * ioWait).round(2))
     }
 
     private fun updateCoreLoads(): List<CoreLoad> {
@@ -78,12 +85,6 @@ class DefaultCpuLoadMetrics(
     private fun updateLoadAverage(): LoadAverages {
         val systemLoadAverage = processor.getSystemLoadAverage(3)
         return LoadAverages(systemLoadAverage[0], systemLoadAverage[1], systemLoadAverage[2])
-    }
-
-    private fun processorTicks(): Double {
-        val d = processor.getSystemCpuLoadBetweenTicks(oldTicks)
-        oldTicks = processor.systemCpuLoadTicks
-        return d
     }
 
     private fun coreTicks(): DoubleArray {

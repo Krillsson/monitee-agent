@@ -269,8 +269,9 @@ type Monitor {
     # Min/avg/max over the range. resolution is a floor, not a demand: a range reaching further
     # back than that resolution is kept for is served from a coarser tier rather than truncated,
     # and MetricHistory.resolution reports which tier answered. metricAvailability says what each
-    # tier currently holds. Empty for the process monitors and the *UPDATE*_AVAILABLE types,
-    # which are not sampled, and for DISK_SMART_HEALTH and STORAGE_POOL_HEALTH, whose health enums have no honest numeric collapse
+    # tier currently holds. Empty for the process monitors, the *UPDATE*_AVAILABLE types,
+    # SYSTEMD_SERVICE_FAILED, WINDOWS_SERVICE_RUNNING, CONTAINER_HEALTHY and CPU_IOWAIT, which are
+    # not sampled, and for DISK_SMART_HEALTH and STORAGE_POOL_HEALTH, whose health enums have no honest numeric collapse
     metricHistory(from: Instant!, to: Instant!, resolution: HistoryResolution): MetricHistory!
 }
 
@@ -453,7 +454,19 @@ enum MonitorType {
     UPDATES_AVAILABLE,
     # Host-wide, no monitored item. True while OperatingSystem.update reports no newer release.
     # Only on hosts where that is OperatingSystemUpdateChecked
-    OPERATING_SYSTEM_UPDATE_AVAILABLE
+    OPERATING_SYSTEM_UPDATE_AVAILABLE,
+    # The monitored item is the unit name, e.g. "nginx.service". True unless systemd reports the
+    # unit as failed, so a service that was stopped on purpose or a oneshot that has exited does not
+    # fire. Not evaluated while systemDaemon is SystemDaemonAccessUnavailable
+    SYSTEMD_SERVICE_FAILED,
+    # The monitored item is the service name, WindowsService.name. True while the service is RUNNING
+    WINDOWS_SERVICE_RUNNING,
+    # The monitored item is the container id. Only containers with a health check are offered. True
+    # unless the container is running and Docker reports it unhealthy, so a stopped container is left
+    # to CONTAINER_RUNNING. The notification carries the output of the last health check
+    CONTAINER_HEALTHY,
+    # Host-wide, no monitored item. ProcessorMetrics.ioWaitPercentage, only offered on Linux
+    CPU_IOWAIT
 }
 
 type MonitorableItem {
