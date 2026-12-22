@@ -14,6 +14,7 @@ import com.krillsson.sysapi.core.metrics.defaultimpl.DefaultMetrics
 import com.krillsson.sysapi.core.metrics.defaultimpl.DiskReadWriteRateMeasurementManager
 import com.krillsson.sysapi.core.metrics.defaultimpl.NetworkUploadDownloadRateMeasurementManager
 import com.krillsson.sysapi.core.metrics.linux.LinuxMetrics
+import com.krillsson.sysapi.graphql.queryLimits
 import com.krillsson.sysapi.graphql.scalars.ScalarTypes
 import com.krillsson.sysapi.notifications.ntfy.NtfyApi
 import com.krillsson.sysapi.tls.CertificateNamesCreator
@@ -68,7 +69,7 @@ class SysApiConfiguration {
         config: YAMLConfigFile
     ): GraphQlSourceBuilderCustomizer {
         return GraphQlSourceBuilderCustomizer { builder ->
-            builder.instrumentation(listOf(SlowResolverWarningInstrumentation(config)))
+            builder.instrumentation(listOf(SlowResolverWarningInstrumentation(config)) + queryLimits(config.graphQl))
         }
     }
 
@@ -116,12 +117,17 @@ class SysApiConfiguration {
     }
 
     @Bean
-    fun cookieProcessorCustomizer(@Value("\${http.port}") httpPort: Int): WebServerFactoryCustomizer<TomcatServletWebServerFactory> {
+    fun cookieProcessorCustomizer(
+        @Value("\${http.enabled:true}") httpEnabled: Boolean,
+        @Value("\${http.port}") httpPort: Int
+    ): WebServerFactoryCustomizer<TomcatServletWebServerFactory> {
         return WebServerFactoryCustomizer<TomcatServletWebServerFactory> { factory: TomcatServletWebServerFactory ->
-            // also listen on http
-            val connector = Connector()
-            connector.setPort(httpPort)
-            factory.addAdditionalTomcatConnectors(connector)
+            if (httpEnabled) {
+                // also listen on http
+                val connector = Connector()
+                connector.setPort(httpPort)
+                factory.addAdditionalTomcatConnectors(connector)
+            }
         }
     }
 
