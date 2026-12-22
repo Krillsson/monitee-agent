@@ -1,5 +1,17 @@
 The agent can list the nodes, VMs, containers and storage of a Proxmox VE host or cluster, with each guest's CPU, memory and traffic. It reads them from the Proxmox API with an API token, so it works the same whether the agent runs on the node itself or anywhere else on the network.
 
+## Install on the host
+
+Run this as root in the shell of a Proxmox VE node:
+
+```sh
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/Krillsson/monitee-agent/master/scripts/proxmox/monitee-agent.sh)"
+```
+
+It installs the agent as a service on the node, creates a read-only API token for it, generates a password and prints the address, username and password to add in the app. Run it again to update, recreate the token, reset the password or remove the agent.
+
+The steps below do the same by hand, for an agent that runs somewhere else.
+
 ## Create a token
 
 On any node of the cluster, create a user with a token that may read everything:

@@ -4,6 +4,12 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import org.springframework.boot.context.config.ConfigDataEnvironmentPostProcessor
+import org.springframework.boot.context.properties.bind.Bindable
+import org.springframework.boot.context.properties.bind.Binder
+import org.springframework.core.env.MapPropertySource
+import org.springframework.core.env.StandardEnvironment
 import java.io.File
 
 class ConfigurationBindingTest {
@@ -158,6 +164,41 @@ class ConfigurationBindingTest {
         bound.metricsConfig.cache.enabled shouldBe false
         bound.forwardHttpToHttps shouldBe true
         bound.mDNS.enabled shouldBe false
+    }
+
+    @Test
+    fun `a later document in the file overrides the shipped one`(@TempDir dir: File) {
+        // Given
+        val file = File(dir, "configuration.yml")
+        file.writeText(
+            File("config/configuration.yml").readText() + "\n" + """
+                ---
+                user:
+                  username: monitee
+                  password: generated
+                proxmox:
+                  enabled: true
+                  host: pve1
+                  tokenId: "monitee@pve!agent-pve1"
+                  secret: token-secret
+            """.trimIndent()
+        )
+        val environment = StandardEnvironment()
+        environment.propertySources.addLast(MapPropertySource("defaults", mapOf("spring.config.import" to "file:${file.absolutePath}")))
+
+        // When
+        ConfigDataEnvironmentPostProcessor.applyTo(environment)
+        val bound = Binder.get(environment).bind("", Bindable.of(YAMLConfigFile::class.java), BlankAsNull(BoundNames())).get()
+
+        // Then
+        bound.user.username shouldBe "monitee"
+        bound.user.password shouldBe "generated"
+        bound.proxmox.enabled shouldBe true
+        bound.proxmox.host shouldBe "pve1"
+        bound.proxmox.port shouldBe 8006
+        bound.proxmox.tokenId shouldBe "monitee@pve!agent-pve1"
+        bound.proxmox.secret shouldBe "token-secret"
+        bound.docker.enabled shouldBe true
     }
 
     @Test
