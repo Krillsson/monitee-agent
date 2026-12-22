@@ -1,5 +1,6 @@
 package com.krillsson.sysapi.core.monitoring
 
+import com.krillsson.sysapi.bash.SystemCtl
 import com.krillsson.sysapi.core.domain.cpu.CpuInfo
 import com.krillsson.sysapi.core.domain.cpu.CpuLoad
 import com.krillsson.sysapi.core.domain.disk.Disk
@@ -18,12 +19,15 @@ import com.krillsson.sysapi.core.domain.network.NetworkInterface
 import com.krillsson.sysapi.core.domain.network.NetworkInterfaceLoad
 import com.krillsson.sysapi.core.domain.processes.Process
 import com.krillsson.sysapi.core.domain.processes.ProcessSort
+import com.krillsson.sysapi.core.domain.system.Platform
 import com.krillsson.sysapi.core.domain.system.SystemLoad
 import com.krillsson.sysapi.core.metrics.Metrics
 import com.krillsson.sysapi.core.check.Check
 import com.krillsson.sysapi.core.check.HttpCheck
 import com.krillsson.sysapi.core.check.certificate
 import com.krillsson.sysapi.core.monitoring.monitors.CheckCertificateExpiryMonitor
+import com.krillsson.sysapi.core.monitoring.monitors.ContainerHealthyMonitor.Companion.isHealthy
+import com.krillsson.sysapi.core.monitoring.monitors.SystemdServiceFailedMonitor.Companion.hasNotFailed
 import com.krillsson.sysapi.core.check.CheckService
 import com.krillsson.sysapi.core.check.CheckType
 import com.krillsson.sysapi.docker.ContainerService
@@ -46,6 +50,9 @@ import com.krillsson.sysapi.ups.UpsDevice
 import com.krillsson.sysapi.ups.UpsService
 import com.krillsson.sysapi.util.logger
 import com.krillsson.sysapi.util.measureTimeMillis
+import com.krillsson.sysapi.systemd.SystemDaemonManager
+import com.krillsson.sysapi.windows.WindowsManager
+import com.krillsson.sysapi.windows.services.WindowsService
 import org.springframework.stereotype.Component
 import java.time.Instant
 import java.util.*
@@ -64,6 +71,9 @@ class MonitorInputCreator(
     private val unraidVmService: UnraidVmService,
     private val installedSoftwareService: InstalledSoftwareService,
     private val operatingSystemUpdateService: OperatingSystemUpdateService,
+    private val systemDaemonManager: SystemDaemonManager,
+    private val windowsManager: WindowsManager,
+    private val platform: Platform,
 ) {
 
     companion object {
@@ -101,7 +111,8 @@ class MonitorInputCreator(
     )
 
     private val containerTypes = listOf<Monitor.Type>(
-        Monitor.Type.CONTAINER_RUNNING
+        Monitor.Type.CONTAINER_RUNNING,
+        Monitor.Type.CONTAINER_HEALTHY
     )
 
     private val checkTypes = listOf<Monitor.Type>(
@@ -197,6 +208,8 @@ class MonitorInputCreator(
         val unraidVms = if (activeTypes.any { it.type == Monitor.Type.UNRAID_VM_RUNNING }) unraidVmService.monitorableVms() else null
         val softwareUpdates = if (activeTypes.any { softwareUpdateTypes.contains(it.type) }) installedSoftwareService.listedUpdates() else null
         val operatingSystemUpdate = if (activeTypes.any { it.type == Monitor.Type.OPERATING_SYSTEM_UPDATE_AVAILABLE }) operatingSystemUpdateService.checkedUpdate() else null
+        val systemdServices = if (activeTypes.any { it.type == Monitor.Type.SYSTEMD_SERVICE_FAILED }) systemdServices() else null
+        val windowsServices = if (activeTypes.any { it.type == Monitor.Type.WINDOWS_SERVICE_RUNNING }) windowsServices() else null
         return MonitorInput(
             load,
             containers,
@@ -209,8 +222,20 @@ class MonitorInputCreator(
             proxmoxGuests,
             unraidVms,
             softwareUpdates,
-            operatingSystemUpdate
+            operatingSystemUpdate,
+            systemdServices,
+            windowsServices
         )
+    }
+
+    private fun systemdServices(): List<SystemCtl.ListServicesOutput.Item>? = when (systemDaemonManager.status()) {
+        SystemDaemonManager.Status.Available -> systemDaemonManager.services()
+        else -> null
+    }
+
+    private fun windowsServices(): List<WindowsService>? = when {
+        windowsManager.supportedBySystem() -> windowsManager.services()
+        else -> null
     }
 
     fun getMonitorableItemForMonitor(monitor: Monitor<MonitoredValue>): MonitorableItem? {
@@ -309,6 +334,15 @@ class MonitorInputCreator(
                 Monitor.Type.UNRAID_VM_RUNNING ->
                     unraidVmService.vm(requireNotNull(monitor.config.monitoredItemId))?.let { createUnraidVmMonitorableItem(it) }
 
+                Monitor.Type.CONTAINER_HEALTHY ->
+                    containerService.container(requireNotNull(monitor.config.monitoredItemId))?.let { createContainerHealthyMonitorableItem(it) }
+
+                Monitor.Type.SYSTEMD_SERVICE_FAILED ->
+                    systemdServices()?.firstOrNull { it.unit == monitor.config.monitoredItemId }?.let { createSystemdServiceFailedMonitorableItem(it) }
+
+                Monitor.Type.WINDOWS_SERVICE_RUNNING ->
+                    windowsServices()?.firstOrNull { it.name == monitor.config.monitoredItemId }?.let { createWindowsServiceRunningMonitorableItem(it) }
+
                 Monitor.Type.PROCESS_MEMORY_SPACE -> {
                     metrics.processesMetrics().getProcessByPid(monitor.config.monitoredItemId?.toInt() ?: 0)
                         .getOrNull()?.let {
@@ -353,6 +387,7 @@ class MonitorInputCreator(
                 Monitor.Type.UPDATES_AVAILABLE,
                 Monitor.Type.OPERATING_SYSTEM_UPDATE_AVAILABLE -> getMonitorableItemForType(monitor.type).firstOrNull()
                 Monitor.Type.CPU_LOAD -> getMonitorableItemForType(monitor.type).first()
+                Monitor.Type.CPU_IOWAIT -> getMonitorableItemForType(monitor.type).firstOrNull()
                 Monitor.Type.LOAD_AVERAGE_ONE_MINUTE -> getMonitorableItemForType(monitor.type).first()
                 Monitor.Type.LOAD_AVERAGE_FIVE_MINUTES -> getMonitorableItemForType(monitor.type).first()
                 Monitor.Type.LOAD_AVERAGE_FIFTEEN_MINUTES -> getMonitorableItemForType(monitor.type).first()
@@ -431,6 +466,14 @@ class MonitorInputCreator(
                 listOf(
                     createCpuLoadMonitorableItem(cpuInfo, cpuMetrics)
                 )
+            }
+
+            Monitor.Type.CPU_IOWAIT -> when (platform) {
+                Platform.LINUX -> listOf(
+                    createCpuIoWaitMonitorableItem(metrics.cpuMetrics().cpuInfo(), metrics.cpuMetrics().cpuLoad())
+                )
+
+                else -> emptyList()
             }
 
             Monitor.Type.LOAD_AVERAGE_FIVE_MINUTES -> {
@@ -549,6 +592,14 @@ class MonitorInputCreator(
             }
 
             Monitor.Type.UNRAID_VM_RUNNING -> unraidVmService.vms().map { createUnraidVmMonitorableItem(it) }
+
+            Monitor.Type.CONTAINER_HEALTHY -> containerService.containers()
+                .filter { it.health != null }
+                .map { createContainerHealthyMonitorableItem(it) }
+
+            Monitor.Type.SYSTEMD_SERVICE_FAILED -> systemdServices().orEmpty().map { createSystemdServiceFailedMonitorableItem(it) }
+
+            Monitor.Type.WINDOWS_SERVICE_RUNNING -> windowsServices().orEmpty().map { createWindowsServiceRunningMonitorableItem(it) }
 
             Monitor.Type.CONTAINER_UPDATE_AVAILABLE -> {
                 if (containerUpdateChecker.enabled) {
@@ -978,6 +1029,33 @@ class MonitorInputCreator(
         type = Monitor.Type.UNRAID_VM_RUNNING
     )
 
+    private fun createContainerHealthyMonitorableItem(container: Container) = MonitorableItem(
+        id = container.id,
+        name = container.names.joinToString(),
+        description = container.image,
+        maxValue = true.toConditionalValue(),
+        currentValue = container.isHealthy().toConditionalValue(),
+        type = Monitor.Type.CONTAINER_HEALTHY
+    )
+
+    private fun createSystemdServiceFailedMonitorableItem(service: SystemCtl.ListServicesOutput.Item) = MonitorableItem(
+        id = service.unit,
+        name = service.unit,
+        description = service.description,
+        maxValue = true.toConditionalValue(),
+        currentValue = service.hasNotFailed().toConditionalValue(),
+        type = Monitor.Type.SYSTEMD_SERVICE_FAILED
+    )
+
+    private fun createWindowsServiceRunningMonitorableItem(service: WindowsService) = MonitorableItem(
+        id = service.name,
+        name = service.displayName,
+        description = service.name,
+        maxValue = true.toConditionalValue(),
+        currentValue = (service.state == WindowsService.State.RUNNING).toConditionalValue(),
+        type = Monitor.Type.WINDOWS_SERVICE_RUNNING
+    )
+
     private fun createContainerRunningMonitorableItem(it: Container) = MonitorableItem(
         id = it.id,
         name = it.names.joinToString(),
@@ -1114,6 +1192,18 @@ class MonitorInputCreator(
         100F.toFractionalValue(),
         cpuMetrics.usagePercentage.toFractionalValue(),
         Monitor.Type.CPU_LOAD
+    )
+
+    private fun createCpuIoWaitMonitorableItem(
+        cpuInfo: CpuInfo,
+        cpuMetrics: CpuLoad
+    ) = MonitorableItem(
+        null,
+        cpuInfo.centralProcessor.name ?: cpuInfo.centralProcessor.model ?: "",
+        null,
+        100F.toFractionalValue(),
+        cpuMetrics.ioWaitPercentage.toFractionalValue(),
+        Monitor.Type.CPU_IOWAIT
     )
 
     private fun monitorableItemLoadAverage(
