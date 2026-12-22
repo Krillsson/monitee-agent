@@ -187,6 +187,26 @@ class MonitorFactory(private val clock: Clock) {
                 config as MonitorConfig<MonitoredValue.ConditionalValue>
             )
 
+            Monitor.Type.SYSTEMD_SERVICE_FAILED -> SystemdServiceFailedMonitor(
+                id,
+                config as MonitorConfig<MonitoredValue.ConditionalValue>
+            )
+
+            Monitor.Type.WINDOWS_SERVICE_RUNNING -> WindowsServiceRunningMonitor(
+                id,
+                config as MonitorConfig<MonitoredValue.ConditionalValue>
+            )
+
+            Monitor.Type.CONTAINER_HEALTHY -> ContainerHealthyMonitor(
+                id,
+                config as MonitorConfig<MonitoredValue.ConditionalValue>
+            )
+
+            Monitor.Type.CPU_IOWAIT -> CpuIoWaitMonitor(
+                id,
+                config as MonitorConfig<MonitoredValue.FractionalValue>
+            )
+
             Monitor.Type.SECURITY_UPDATES_AVAILABLE -> SecurityUpdatesAvailableMonitor(
                 id,
                 config as MonitorConfig<MonitoredValue.ConditionalValue>

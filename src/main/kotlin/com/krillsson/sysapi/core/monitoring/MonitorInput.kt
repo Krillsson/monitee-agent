@@ -1,5 +1,6 @@
 package com.krillsson.sysapi.core.monitoring
 
+import com.krillsson.sysapi.bash.SystemCtl
 import com.krillsson.sysapi.core.domain.docker.Container
 import com.krillsson.sysapi.core.domain.docker.ContainerImageUpdate
 import com.krillsson.sysapi.core.domain.docker.ContainerMetrics
@@ -11,6 +12,7 @@ import com.krillsson.sysapi.softwareupdates.PendingUpdates
 import com.krillsson.sysapi.storagepool.StoragePool
 import com.krillsson.sysapi.unraid.UnraidVm
 import com.krillsson.sysapi.ups.UpsDevice
+import com.krillsson.sysapi.windows.services.WindowsService
 
 class MonitorInput(
     val load: SystemLoad,
@@ -25,4 +27,6 @@ class MonitorInput(
     val unraidVms: List<UnraidVm>? = null,
     val softwareUpdates: PendingUpdates.Listed? = null,
     val operatingSystemUpdate: OperatingSystemUpdate? = null,
+    val systemdServices: List<SystemCtl.ListServicesOutput.Item>? = null,
+    val windowsServices: List<WindowsService>? = null,
 )

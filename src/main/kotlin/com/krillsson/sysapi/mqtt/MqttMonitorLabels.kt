@@ -40,6 +40,10 @@ object MqttMonitorLabels {
         Monitor.Type.SECURITY_UPDATES_AVAILABLE -> "Security updates"
         Monitor.Type.UPDATES_AVAILABLE -> "Updates"
         Monitor.Type.OPERATING_SYSTEM_UPDATE_AVAILABLE -> "OS update"
+        Monitor.Type.SYSTEMD_SERVICE_FAILED,
+        Monitor.Type.WINDOWS_SERVICE_RUNNING -> "Service"
+        Monitor.Type.CONTAINER_HEALTHY -> "Container health"
+        Monitor.Type.CPU_IOWAIT -> "CPU iowait"
         Monitor.Type.PROCESS_MEMORY_SPACE -> "Process memory"
         Monitor.Type.PROCESS_CPU_LOAD -> "Process CPU load"
         Monitor.Type.PROCESS_EXISTS -> "Process"

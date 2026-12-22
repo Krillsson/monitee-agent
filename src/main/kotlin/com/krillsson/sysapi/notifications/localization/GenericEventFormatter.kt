@@ -127,6 +127,10 @@ class GenericEventFormatter {
             Monitor.Type.SECURITY_UPDATES_AVAILABLE -> "Host — No security updates pending"
             Monitor.Type.UPDATES_AVAILABLE -> "Host — No updates pending"
             Monitor.Type.OPERATING_SYSTEM_UPDATE_AVAILABLE -> "Host — Operating system up to date"
+            Monitor.Type.SYSTEMD_SERVICE_FAILED -> "systemd — Service not failed"
+            Monitor.Type.WINDOWS_SERVICE_RUNNING -> "Windows — Service running"
+            Monitor.Type.CONTAINER_HEALTHY -> "Container — Healthy"
+            Monitor.Type.CPU_IOWAIT -> "CPU — iowait"
         }
     }
 }
