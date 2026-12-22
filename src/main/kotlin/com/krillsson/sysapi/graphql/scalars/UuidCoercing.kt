@@ -42,7 +42,7 @@ class UuidCoercing : Coercing<UUID, UUID> {
         if (input !is StringValue) {
             throw CoercingParseLiteralException("Expected AST type 'StringValue' but was '" + input::class.java.simpleName.toString() + "'.")
         }
-        return parseUUID(input.value, Function { message: String? -> CoercingParseLiteralException(message) })
+        return parseUUID(input.value.orEmpty(), Function { message: String? -> CoercingParseLiteralException(message) })
     }
 
     companion object {

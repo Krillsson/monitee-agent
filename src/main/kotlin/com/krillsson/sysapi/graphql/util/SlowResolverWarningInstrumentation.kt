@@ -29,7 +29,7 @@ class SlowResolverWarningInstrumentation(private val config: YAMLConfigFile) : S
                 val duration = java.time.Duration.between(startTime, Instant.now()).toMillis()
                 if (duration > thresholdMs) {
                     val path = parameters.executionStepInfo.path
-                    val field = parameters.executionStepInfo.field.name
+                    val field = parameters.executionStepInfo.field?.name
                     val arguments = parameters.executionStepInfo.arguments
                     val operationName = parameters.executionContext.operationDefinition?.name ?: "UnnamedOperation"
 

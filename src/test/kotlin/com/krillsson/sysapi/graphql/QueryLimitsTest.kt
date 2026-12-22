@@ -40,7 +40,8 @@ class QueryLimitsTest {
                 val document = graphql.parser.Parser.parse(file.readText())
                 document.definitions
                     .filterIsInstance<graphql.language.OperationDefinition>()
-                    .map { arrayOf(file.name, it.name) }
+                    .mapNotNull { it.name }
+                    .map { arrayOf(file.name, it) }
             }
     }
 

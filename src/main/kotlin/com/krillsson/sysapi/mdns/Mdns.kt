@@ -6,8 +6,8 @@ import com.krillsson.sysapi.util.EnvironmentUtils
 import com.krillsson.sysapi.util.logger
 import jakarta.annotation.PostConstruct
 import jakarta.annotation.PreDestroy
-import org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory
-import org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext
+import org.springframework.boot.tomcat.servlet.TomcatServletWebServerFactory
+import org.springframework.boot.web.server.servlet.context.ServletWebServerApplicationContext
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor
 import org.springframework.stereotype.Service
 import javax.jmdns.JmDNS
@@ -71,7 +71,7 @@ class Mdns(
 
     private fun connectorPorts(): List<Pair<String, Int>> {
         val factory = serverApplicationContext.getBean(TomcatServletWebServerFactory::class.java)
-        val additionalConnectors = factory.additionalTomcatConnectors.map { connector ->
+        val additionalConnectors = factory.additionalConnectors.map { connector ->
             connector.scheme to connector.port
         }
         return listOf("https" to factory.port) + additionalConnectors

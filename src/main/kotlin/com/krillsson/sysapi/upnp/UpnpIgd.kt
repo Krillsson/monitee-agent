@@ -7,8 +7,8 @@ import jakarta.annotation.PostConstruct
 import jakarta.annotation.PreDestroy
 import org.bitlet.weupnp.GatewayDevice
 import org.bitlet.weupnp.PortMappingEntry
-import org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory
-import org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext
+import org.springframework.boot.tomcat.servlet.TomcatServletWebServerFactory
+import org.springframework.boot.web.server.servlet.context.ServletWebServerApplicationContext
 import org.springframework.stereotype.Service
 import java.net.InetAddress
 

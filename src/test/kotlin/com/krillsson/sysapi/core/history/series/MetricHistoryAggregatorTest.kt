@@ -340,7 +340,7 @@ class MetricHistoryAggregatorTest {
         var current: Int? = null
             private set
 
-        override fun <T> execute(action: TransactionCallback<T>): T? {
+        override fun <T> execute(action: TransactionCallback<T>): T {
             check(current == null) { "transactions must not nest" }
             current = ++started
             try {

@@ -27,10 +27,10 @@ import com.krillsson.sysapi.util.logger
 import org.apache.catalina.connector.Connector
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.annotation.Value
-import org.springframework.boot.autoconfigure.graphql.GraphQlSourceBuilderCustomizer
+import org.springframework.boot.graphql.autoconfigure.GraphQlSourceBuilderCustomizer
 import org.springframework.boot.context.properties.bind.Bindable
 import org.springframework.boot.context.properties.bind.Binder
-import org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory
+import org.springframework.boot.tomcat.servlet.TomcatServletWebServerFactory
 import org.springframework.boot.web.server.WebServerFactoryCustomizer
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -108,7 +108,7 @@ class SysApiConfiguration {
         val store = selfSignedCertificateManager.start(certificateNamesCreator, config.selfSignedCertificates)
 
         return WebServerFactoryCustomizer { tomcat: TomcatServletWebServerFactory ->
-            val ssl = tomcat.ssl
+            val ssl = checkNotNull(tomcat.ssl)
             ssl.keyStore = store.path
             ssl.keyAlias = SelfSignedCertificateManager.KEYSTORE_ENTRY_ALIAS
             ssl.keyStorePassword = SelfSignedCertificateManager.KEYSTORE_PASSWORD
@@ -126,7 +126,7 @@ class SysApiConfiguration {
                 // also listen on http
                 val connector = Connector()
                 connector.setPort(httpPort)
-                factory.addAdditionalTomcatConnectors(connector)
+                factory.addAdditionalConnectors(connector)
             }
         }
     }

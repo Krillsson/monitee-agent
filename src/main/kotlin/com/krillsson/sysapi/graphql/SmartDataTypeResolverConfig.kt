@@ -18,7 +18,7 @@ class SmartDataTypeResolverConfig {
     @Bean
     fun smartDataRuntimeWiringConfigurer(): RuntimeWiringConfigurer {
         val resolver = TypeResolver { env ->
-            val src = env.getObject<Any?>()
+            val src = env.getObject<Any>()
 
             when (src) {
                 is SmartData.Hdd -> env.schema.getObjectType("HddSmartData")

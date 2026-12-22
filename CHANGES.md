@@ -8,6 +8,7 @@
 - `http.enabled=false` in `application.properties` stops the agent from listening on the HTTP port.
 - GraphQL queries nested deeper than 20 levels or selecting more than 1000 fields are refused, configurable with `graphQl.maxQueryDepth` and `graphQl.maxQueryComplexity`.
 - Update Kotlin to 2.4.
+- Update Spring Boot to 4.2.
 - Fix: asking for a disk, filesystem or GPU that doesn't exist answers null instead of failing.
 
 ### 0.52.0

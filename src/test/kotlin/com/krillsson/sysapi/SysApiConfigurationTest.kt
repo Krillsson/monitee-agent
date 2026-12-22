@@ -16,7 +16,7 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.EnumSource
 import org.springframework.beans.factory.ObjectProvider
-import org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory
+import org.springframework.boot.tomcat.servlet.TomcatServletWebServerFactory
 
 class SysApiConfigurationTest {
     private val defaultMetrics = mockk<DefaultMetrics>(relaxed = true)
@@ -74,7 +74,7 @@ class SysApiConfigurationTest {
         SysApiConfiguration().cookieProcessorCustomizer(httpEnabled, 8080).customize(factory)
 
         // Then
-        factory.additionalTomcatConnectors.size shouldBe connectors
-        factory.additionalTomcatConnectors.forEach { it.port shouldBe 8080 }
+        factory.additionalConnectors.size shouldBe connectors
+        factory.additionalConnectors.forEach { it.port shouldBe 8080 }
     }
 }

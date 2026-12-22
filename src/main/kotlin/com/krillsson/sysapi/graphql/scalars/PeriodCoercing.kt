@@ -45,7 +45,7 @@ class PeriodCoercing : Coercing<Period?, String> {
 
     override fun parseLiteral(input: Any): Period {
         if (input is StringValue) {
-            return parsePeriod(input.value, Function { message: String? -> CoercingParseLiteralException(message) })
+            return parsePeriod(input.value.orEmpty(), Function { message: String? -> CoercingParseLiteralException(message) })
         }
         if (input is IntValue) {
             return parsePeriod(

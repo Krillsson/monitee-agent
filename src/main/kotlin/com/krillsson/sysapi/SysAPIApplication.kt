@@ -8,31 +8,29 @@ import com.krillsson.sysapi.launcher.LauncherHandshake
 import com.krillsson.sysapi.launcher.NativeSelfTest
 import com.krillsson.sysapi.launcher.StartupFailure
 import org.springframework.boot.ApplicationRunner
-import org.springframework.boot.actuate.autoconfigure.metrics.CompositeMeterRegistryAutoConfiguration
-import org.springframework.boot.actuate.autoconfigure.metrics.JvmMetricsAutoConfiguration
-import org.springframework.boot.actuate.autoconfigure.metrics.LogbackMetricsAutoConfiguration
-import org.springframework.boot.actuate.autoconfigure.metrics.MetricsAutoConfiguration
-import org.springframework.boot.actuate.autoconfigure.metrics.SystemMetricsAutoConfiguration
-import org.springframework.boot.actuate.autoconfigure.metrics.export.simple.SimpleMetricsExportAutoConfiguration
-import org.springframework.boot.actuate.autoconfigure.metrics.jdbc.DataSourcePoolMetricsAutoConfiguration
-import org.springframework.boot.actuate.autoconfigure.metrics.startup.StartupTimeMetricsListenerAutoConfiguration
-import org.springframework.boot.actuate.autoconfigure.metrics.task.TaskExecutorMetricsAutoConfiguration
-import org.springframework.boot.actuate.autoconfigure.metrics.web.tomcat.TomcatMetricsAutoConfiguration
-import org.springframework.boot.actuate.autoconfigure.observation.ObservationAutoConfiguration
-import org.springframework.boot.actuate.autoconfigure.observation.graphql.GraphQlObservationAutoConfiguration
-import org.springframework.boot.actuate.autoconfigure.observation.web.client.HttpClientObservationsAutoConfiguration
-import org.springframework.boot.actuate.autoconfigure.observation.web.servlet.WebMvcObservationAutoConfiguration
-import org.springframework.boot.actuate.autoconfigure.ssl.SslObservabilityAutoConfiguration
+import org.springframework.boot.micrometer.metrics.autoconfigure.CompositeMeterRegistryAutoConfiguration
+import org.springframework.boot.micrometer.metrics.autoconfigure.jvm.JvmMetricsAutoConfiguration
+import org.springframework.boot.micrometer.metrics.autoconfigure.logging.logback.LogbackMetricsAutoConfiguration
+import org.springframework.boot.micrometer.metrics.autoconfigure.MetricsAutoConfiguration
+import org.springframework.boot.micrometer.metrics.autoconfigure.system.SystemMetricsAutoConfiguration
+import org.springframework.boot.micrometer.metrics.autoconfigure.export.simple.SimpleMetricsExportAutoConfiguration
+import org.springframework.boot.jdbc.autoconfigure.metrics.DataSourcePoolMetricsAutoConfiguration
+import org.springframework.boot.micrometer.metrics.autoconfigure.startup.StartupTimeMetricsListenerAutoConfiguration
+import org.springframework.boot.micrometer.metrics.autoconfigure.task.TaskExecutorMetricsAutoConfiguration
+import org.springframework.boot.tomcat.autoconfigure.metrics.TomcatMetricsAutoConfiguration
+import org.springframework.boot.micrometer.observation.autoconfigure.ObservationAutoConfiguration
+import org.springframework.boot.graphql.autoconfigure.observation.GraphQlObservationAutoConfiguration
+import org.springframework.boot.webmvc.autoconfigure.WebMvcObservationAutoConfiguration
+import org.springframework.boot.micrometer.metrics.autoconfigure.ssl.SslMetricsAutoConfiguration
 import org.springframework.boot.autoconfigure.SpringBootApplication
-import org.springframework.boot.autoconfigure.data.web.SpringDataWebAutoConfiguration
-import org.springframework.boot.autoconfigure.graphql.data.GraphQlQueryByExampleAutoConfiguration
-import org.springframework.boot.autoconfigure.graphql.data.GraphQlReactiveQueryByExampleAutoConfiguration
-import org.springframework.boot.autoconfigure.http.client.reactive.ClientHttpConnectorAutoConfiguration
-import org.springframework.boot.autoconfigure.http.codec.CodecsAutoConfiguration
-import org.springframework.boot.autoconfigure.web.reactive.function.client.WebClientAutoConfiguration
-import org.springframework.boot.autoconfigure.web.servlet.MultipartAutoConfiguration
-import org.springframework.boot.autoconfigure.websocket.servlet.WebSocketMessagingAutoConfiguration
+import org.springframework.boot.data.autoconfigure.web.DataWebAutoConfiguration
+import org.springframework.boot.graphql.autoconfigure.data.GraphQlQueryByExampleAutoConfiguration
+import org.springframework.boot.graphql.autoconfigure.data.GraphQlReactiveQueryByExampleAutoConfiguration
+import org.springframework.boot.http.codec.autoconfigure.CodecsAutoConfiguration
+import org.springframework.boot.servlet.autoconfigure.MultipartAutoConfiguration
+import org.springframework.boot.websocket.autoconfigure.servlet.WebSocketMessagingAutoConfiguration
 import org.springframework.boot.runApplication
+import org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.ImportRuntimeHints
 import org.springframework.core.NativeDetector
@@ -55,16 +53,14 @@ import kotlin.system.exitProcess
         ObservationAutoConfiguration::class,
         GraphQlObservationAutoConfiguration::class,
         WebMvcObservationAutoConfiguration::class,
-        HttpClientObservationsAutoConfiguration::class,
-        SslObservabilityAutoConfiguration::class,
+        SslMetricsAutoConfiguration::class,
         GraphQlQueryByExampleAutoConfiguration::class,
         GraphQlReactiveQueryByExampleAutoConfiguration::class,
-        WebClientAutoConfiguration::class,
-        ClientHttpConnectorAutoConfiguration::class,
         CodecsAutoConfiguration::class,
-        SpringDataWebAutoConfiguration::class,
+        DataWebAutoConfiguration::class,
         MultipartAutoConfiguration::class,
         WebSocketMessagingAutoConfiguration::class,
+        UserDetailsServiceAutoConfiguration::class,
     ]
 )
 @ImportRuntimeHints(RuntimeHint::class)

@@ -26,7 +26,7 @@ class WorkloadTypeResolverConfig {
         }
 
         private fun resolver(typeName: (Any?) -> String?) = TypeResolver { env ->
-            typeName(env.getObject<Any?>())?.let { env.schema.getObjectType(it) }
+            typeName(env.getObject<Any>())?.let { env.schema.getObjectType(it) }
         }
     }
 
