@@ -1,6 +1,7 @@
 package com.krillsson.sysapi.upnp
 
 import com.krillsson.sysapi.config.UpnpIgdConfiguration
+import com.krillsson.sysapi.config.UserConfiguration
 import com.krillsson.sysapi.config.YAMLConfigFile
 import io.mockk.every
 import io.mockk.mockk
@@ -21,6 +22,7 @@ class UpnpIgdTest {
 
     private val configuration: YAMLConfigFile = mockk {
         every { upnp } returns UpnpIgdConfiguration(enabled = true)
+        every { user } returns UserConfiguration("user", "a-changed-password")
     }
     private val context: ServletWebServerApplicationContext = mockk {
         every { getBean(TomcatServletWebServerFactory::class.java) } returns TomcatServletWebServerFactory(port)
@@ -82,6 +84,20 @@ class UpnpIgdTest {
     fun `does nothing when UPnP is disabled`() {
         // Given
         every { configuration.upnp } returns UpnpIgdConfiguration(enabled = false)
+        val upnpIgd = upnpIgd()
+
+        // When
+        upnpIgd.start()
+        upnpIgd.stop()
+
+        // Then
+        verify(exactly = 0) { gatewayLocator.find() }
+    }
+
+    @Test
+    fun `does not ask the router to forward the port while the password is the default one`() {
+        // Given
+        every { configuration.user } returns UserConfiguration("user", UserConfiguration.DEFAULT_PASSWORD)
         val upnpIgd = upnpIgd()
 
         // When

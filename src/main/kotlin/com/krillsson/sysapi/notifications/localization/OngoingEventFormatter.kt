@@ -13,6 +13,7 @@ class OngoingEventFormatter(
     private val storagePoolEventFormatter: StoragePoolEventFormatter,
     private val proxmoxEventFormatter: ProxmoxEventFormatter,
     private val unraidEventFormatter: UnraidEventFormatter,
+    private val containerHealthEventFormatter: ContainerHealthEventFormatter,
 ) {
     fun formatOngoingEventTitle(
         notification: Notification.OngoingEvent,
@@ -48,6 +49,10 @@ class OngoingEventFormatter(
                 Monitor.Type.SECURITY_UPDATES_AVAILABLE -> "Security updates available on $serverName"
                 Monitor.Type.UPDATES_AVAILABLE -> "Updates available on $serverName"
                 Monitor.Type.OPERATING_SYSTEM_UPDATE_AVAILABLE -> "Operating system update available on $serverName"
+                Monitor.Type.SYSTEMD_SERVICE_FAILED -> "Service failed on $serverName"
+                Monitor.Type.WINDOWS_SERVICE_RUNNING -> "Service stopped on $serverName"
+                Monitor.Type.CONTAINER_HEALTHY -> "Container unhealthy on $serverName"
+                Monitor.Type.CPU_IOWAIT -> "CPU iowait $level on $serverName"
                 Monitor.Type.PROCESS_MEMORY_SPACE -> "Process memory usage $level on $serverName"
                 Monitor.Type.PROCESS_CPU_LOAD -> "Process CPU usage $level on $serverName"
                 Monitor.Type.PROCESS_EXISTS -> "Process stopped on $serverName"
@@ -144,6 +149,10 @@ class OngoingEventFormatter(
                 Monitor.Type.SECURITY_UPDATES_AVAILABLE -> "Security updates are $formattedValue"
                 Monitor.Type.UPDATES_AVAILABLE -> "Updates are $formattedValue"
                 Monitor.Type.OPERATING_SYSTEM_UPDATE_AVAILABLE -> "A new operating system release is $formattedValue"
+                Monitor.Type.SYSTEMD_SERVICE_FAILED -> "Service $monitoredItemId has $formattedValue"
+                Monitor.Type.WINDOWS_SERVICE_RUNNING -> "Service $monitoredItemId is $formattedValue"
+                Monitor.Type.CONTAINER_HEALTHY -> containerHealthEventFormatter.formatOngoingDescription(monitoredItemId)
+                Monitor.Type.CPU_IOWAIT -> "iowait $wentAbove"
                 Monitor.Type.UPS_OPERATING_NORMALLY -> "UPS $monitoredItemId is not operating normally"
                 Monitor.Type.UPS_LOAD_PERCENTAGE -> "UPS $monitoredItemId load $wentAbove"
                 Monitor.Type.UPS_LOAD_WATT -> "UPS $monitoredItemId load $wentAbove"

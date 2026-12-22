@@ -13,6 +13,7 @@ class ResolvedEventFormatter(
     private val storagePoolEventFormatter: StoragePoolEventFormatter,
     private val proxmoxEventFormatter: ProxmoxEventFormatter,
     private val unraidEventFormatter: UnraidEventFormatter,
+    private val containerHealthEventFormatter: ContainerHealthEventFormatter,
 ) {
     fun formatResolvedEventTitle(
         notification: Notification.ResolvedEvent,
@@ -43,6 +44,10 @@ class ResolvedEventFormatter(
                 Monitor.Type.SECURITY_UPDATES_AVAILABLE -> "Security updates installed on $serverName"
                 Monitor.Type.UPDATES_AVAILABLE -> "Updates installed on $serverName"
                 Monitor.Type.OPERATING_SYSTEM_UPDATE_AVAILABLE -> "Operating system updated on $serverName"
+                Monitor.Type.SYSTEMD_SERVICE_FAILED -> "Service recovered on $serverName"
+                Monitor.Type.WINDOWS_SERVICE_RUNNING -> "Service running again on $serverName"
+                Monitor.Type.CONTAINER_HEALTHY -> "Container healthy again on $serverName"
+                Monitor.Type.CPU_IOWAIT -> "CPU iowait back to normal on $serverName"
                 Monitor.Type.PROCESS_MEMORY_SPACE -> "Process memory usage back to normal on $serverName"
                 Monitor.Type.PROCESS_CPU_LOAD -> "Process CPU usage back to normal on $serverName"
                 Monitor.Type.PROCESS_EXISTS -> "Process running again on $serverName"
@@ -157,6 +162,10 @@ class ResolvedEventFormatter(
                 Monitor.Type.SECURITY_UPDATES_AVAILABLE -> "Security updates are $formattedValue after $formattedDuration"
                 Monitor.Type.UPDATES_AVAILABLE -> "Updates are $formattedValue after $formattedDuration"
                 Monitor.Type.OPERATING_SYSTEM_UPDATE_AVAILABLE -> "The new operating system release is $formattedValue after $formattedDuration"
+                Monitor.Type.SYSTEMD_SERVICE_FAILED -> "Service $monitoredItemId is $formattedValue again after $formattedDuration"
+                Monitor.Type.WINDOWS_SERVICE_RUNNING -> "Service $monitoredItemId is $formattedValue again after $formattedDuration"
+                Monitor.Type.CONTAINER_HEALTHY -> containerHealthEventFormatter.formatResolvedDescription(monitoredItemId, formattedDuration)
+                Monitor.Type.CPU_IOWAIT -> "iowait is back below $formattedThreshold at $formattedValue after $formattedDuration"
                 Monitor.Type.UNRAID_VM_RUNNING -> unraidEventFormatter.formatVmRunningResolvedDescription(
                     monitoredItemId,
                     formattedValue,

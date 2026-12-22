@@ -45,7 +45,8 @@ class OngoingEventFormatterTest {
         CheckEventFormatter(checkService),
         StoragePoolEventFormatter(storagePoolService),
         ProxmoxEventFormatter(proxmoxService),
-        UnraidEventFormatter(unraidVmService)
+        UnraidEventFormatter(unraidVmService),
+        ContainerHealthEventFormatter(mockk())
     )
 
     private val checkId: UUID = UUID.fromString("11111111-2222-3333-4444-555555555555")

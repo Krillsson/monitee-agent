@@ -105,6 +105,7 @@ object SeriesEntryBuilder {
         val oneMinute = value(MetricId.LOAD_AVERAGE_1M) ?: -1.0
         return CpuLoad(
             usagePercentage = value(MetricId.CPU_USAGE_PERCENT) ?: 0.0,
+            ioWaitPercentage = 0.0,
             systemLoadAverage = oneMinute,
             loadAverages = LoadAverages(
                 oneMinute = oneMinute,

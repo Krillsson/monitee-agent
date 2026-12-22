@@ -20,4 +20,11 @@
  */
 package com.krillsson.sysapi.config
 
-data class UserConfiguration(val username: String, val password: String)
+data class UserConfiguration(val username: String, val password: String) {
+    val hasDefaultPassword: Boolean
+        get() = password == DEFAULT_PASSWORD
+
+    companion object {
+        const val DEFAULT_PASSWORD = "password"
+    }
+}

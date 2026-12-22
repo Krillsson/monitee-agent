@@ -1,6 +1,19 @@
 package com.krillsson.sysapi.core.monitoring
 
+import com.krillsson.sysapi.bash.SystemCtl
+import com.krillsson.sysapi.core.domain.docker.Health
+import com.krillsson.sysapi.core.domain.docker.State
+import com.krillsson.sysapi.core.domain.system.Platform
+import com.krillsson.sysapi.core.history.series.cpuLoad
+import com.krillsson.sysapi.core.metrics.Metrics
+import com.krillsson.sysapi.core.monitoring.monitors.SystemdServiceFailedMonitor
 import com.krillsson.sysapi.core.monitoring.monitors.UnraidVmRunningMonitor
+import com.krillsson.sysapi.core.monitoring.monitors.WindowsServiceRunningMonitor
+import com.krillsson.sysapi.docker.ContainerService
+import com.krillsson.sysapi.docker.container
+import com.krillsson.sysapi.systemd.SystemDaemonManager
+import com.krillsson.sysapi.windows.WindowsManager
+import com.krillsson.sysapi.windows.services.WindowsService
 import com.krillsson.sysapi.proxmox.ProxmoxGuestStatus
 import com.krillsson.sysapi.proxmox.ProxmoxService
 import com.krillsson.sysapi.proxmox.guest
@@ -37,6 +50,8 @@ class MonitorInputCreatorTest {
     private val unraidVmService = mockk<UnraidVmService>()
     private val installedSoftwareService = mockk<InstalledSoftwareService>()
     private val operatingSystemUpdateService = mockk<OperatingSystemUpdateService>()
+    private val systemDaemonManager = mockk<SystemDaemonManager>()
+    private val windowsManager = mockk<WindowsManager>()
     private val creator = MonitorInputCreator(
         metrics = mockk(),
         containerService = mockk(),
@@ -48,7 +63,10 @@ class MonitorInputCreatorTest {
         proxmoxService = proxmoxService,
         unraidVmService = unraidVmService,
         installedSoftwareService = installedSoftwareService,
-        operatingSystemUpdateService = operatingSystemUpdateService
+        operatingSystemUpdateService = operatingSystemUpdateService,
+        systemDaemonManager = systemDaemonManager,
+        windowsManager = windowsManager,
+        platform = Platform.LINUX
     )
 
     private fun inputCreator() = MonitorInputCreator(
@@ -62,7 +80,10 @@ class MonitorInputCreatorTest {
         proxmoxService = proxmoxService,
         unraidVmService = unraidVmService,
         installedSoftwareService = installedSoftwareService,
-        operatingSystemUpdateService = operatingSystemUpdateService
+        operatingSystemUpdateService = operatingSystemUpdateService,
+        systemDaemonManager = systemDaemonManager,
+        windowsManager = windowsManager,
+        platform = Platform.LINUX
     )
 
     private val unraidVmMonitor = UnraidVmRunningMonitor(
@@ -235,5 +256,130 @@ class MonitorInputCreatorTest {
         // Then
         input.softwareUpdates shouldBe updates
         input.operatingSystemUpdate shouldBe release
+    }
+
+    private fun systemdService(unit: String, active: String) = SystemCtl.ListServicesOutput.Item(
+        active = active,
+        description = unit,
+        load = "loaded",
+        sub = "dead",
+        unit = unit
+    )
+
+    private fun creatorWith(
+        platform: Platform,
+        metrics: Metrics = mockk(relaxed = true),
+        containerService: ContainerService = mockk(relaxed = true)
+    ) = MonitorInputCreator(
+        metrics = metrics,
+        containerService = containerService,
+        checkService = mockk(relaxed = true),
+        byteFormatter = mockk(),
+        upsService = mockk(relaxed = true),
+        containerUpdateChecker = mockk(relaxed = true),
+        storagePoolService = mockk(relaxed = true),
+        proxmoxService = proxmoxService,
+        unraidVmService = unraidVmService,
+        installedSoftwareService = installedSoftwareService,
+        operatingSystemUpdateService = operatingSystemUpdateService,
+        systemDaemonManager = systemDaemonManager,
+        windowsManager = windowsManager,
+        platform = platform
+    )
+
+    @ParameterizedTest
+    @EnumSource(value = Platform::class, names = ["LINUX"], mode = EnumSource.Mode.EXCLUDE)
+    fun `offers iowait to monitor only on linux`(platform: Platform) {
+        // Given
+        val metrics = mockk<Metrics>(relaxed = true)
+        every { metrics.cpuMetrics().cpuLoad() } returns cpuLoad(ioWaitPercentage = 12.5)
+
+        // When
+        val linux = creatorWith(Platform.LINUX, metrics).getMonitorableItemForType(Monitor.Type.CPU_IOWAIT)
+        val other = creatorWith(platform, metrics).getMonitorableItemForType(Monitor.Type.CPU_IOWAIT)
+
+        // Then
+        linux.single().currentValue shouldBe 12.5f.toFractionalValue()
+        other shouldBe emptyList()
+    }
+
+    @Test
+    fun `offers systemd services to monitor with whether they have failed`() {
+        // Given
+        every { systemDaemonManager.status() } returns SystemDaemonManager.Status.Available
+        every { systemDaemonManager.services() } returns listOf(
+            systemdService("nginx.service", "failed"),
+            systemdService("backup.service", "inactive")
+        )
+
+        // When
+        val items = creator.getMonitorableItemForType(Monitor.Type.SYSTEMD_SERVICE_FAILED)
+
+        // Then
+        items.map { it.id to it.currentValue } shouldContainExactly listOf(
+            "nginx.service" to false.toConditionalValue(),
+            "backup.service" to true.toConditionalValue()
+        )
+    }
+
+    @Test
+    fun `does not read systemd services while systemd is unavailable`() {
+        // Given
+        every { systemDaemonManager.status() } returns SystemDaemonManager.Status.Disabled
+        val monitor = SystemdServiceFailedMonitor(
+            UUID.randomUUID(),
+            MonitorConfig("nginx.service", true.toConditionalValue(), Duration.ZERO)
+        )
+
+        // When
+        val items = creator.getMonitorableItemForType(Monitor.Type.SYSTEMD_SERVICE_FAILED)
+        val services = inputCreator().createInput(listOf(monitor)).systemdServices
+
+        // Then
+        items shouldBe emptyList()
+        services.shouldBeNull()
+        verify(exactly = 0) { systemDaemonManager.services() }
+    }
+
+    @Test
+    fun `hands windows services to a windows service monitor only where windows is running`() {
+        // Given
+        val services = listOf(WindowsService("Spooler", "Print Spooler", WindowsService.Type.WIN32_OWN_PROCESS, WindowsService.State.RUNNING, 1))
+        every { windowsManager.supportedBySystem() } returnsMany listOf(true, false)
+        every { windowsManager.services() } returns services
+        val monitor = WindowsServiceRunningMonitor(
+            UUID.randomUUID(),
+            MonitorConfig("Spooler", true.toConditionalValue(), Duration.ZERO)
+        )
+        val creator = inputCreator()
+
+        // When
+        val onWindows = creator.createInput(listOf(monitor)).windowsServices
+        val elsewhere = creator.createInput(listOf(monitor)).windowsServices
+
+        // Then
+        onWindows shouldBe services
+        elsewhere.shouldBeNull()
+    }
+
+    @Test
+    fun `offers only containers with a health check to monitor for health`() {
+        // Given
+        val containerService = mockk<ContainerService>()
+        every { containerService.containers() } returns listOf(
+            container("a1", "web").copy(health = Health("unhealthy", 3, emptyList())),
+            container("b2", "db"),
+            container("c3", "cache").copy(state = State.EXITED, health = Health("unhealthy", 1, emptyList()))
+        )
+
+        // When
+        val items = creatorWith(Platform.LINUX, containerService = containerService)
+            .getMonitorableItemForType(Monitor.Type.CONTAINER_HEALTHY)
+
+        // Then
+        items.map { it.id to it.currentValue } shouldContainExactly listOf(
+            "a1" to false.toConditionalValue(),
+            "c3" to true.toConditionalValue()
+        )
     }
 }
