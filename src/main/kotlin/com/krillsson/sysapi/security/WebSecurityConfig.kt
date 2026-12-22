@@ -25,12 +25,22 @@ class WebSecurityConfig {
     private val logger by logger()
 
     @Bean
-    fun securityFilterChain(http: HttpSecurity, clock: Clock): SecurityFilterChain? {
+    fun securityFilterChain(
+        http: HttpSecurity,
+        clock: Clock,
+        yamlConfigFile: YAMLConfigFile,
+        @Value("\${http.port}") httpPort: Int,
+        @Value("\${server.port}") httpsPort: Int
+    ): SecurityFilterChain? {
         http.requestCache { it.disable() }
         http.logout { it.disable() }
         http.csrf { it.disable() }
         http.servletApi { it.disable() }
         http.addFilterBefore(SignInThrottleFilter(SignInThrottle(clock)), BasicAuthenticationFilter::class.java)
+        if (yamlConfigFile.forwardHttpToHttps) {
+            http.setSharedObject(PortMapper::class.java, httpsPortMapper(httpPort, httpsPort))
+            http.redirectToHttps(withDefaults())
+        }
 
         return http.authorizeHttpRequests { authorizationManagerRequestMatcherRegistry ->
             authorizationManagerRequestMatcherRegistry

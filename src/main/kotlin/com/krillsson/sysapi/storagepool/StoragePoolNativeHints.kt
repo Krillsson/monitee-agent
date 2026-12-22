@@ -1,6 +1,12 @@
 package com.krillsson.sysapi.storagepool
 
 import com.krillsson.sysapi.graphql.domain.StoragePoolInfoUnavailable
+import com.krillsson.sysapi.storagepool.btrfs.BtrfsProvider
+import com.krillsson.sysapi.storagepool.md.MdProvider
+import com.krillsson.sysapi.storagepool.unraid.UnraidProvider
+import com.krillsson.sysapi.storagepool.zfs.ZfsProvider
+import org.springframework.aot.hint.MemberCategory
+import org.springframework.aot.hint.annotation.RegisterReflection
 import org.springframework.aot.hint.annotation.RegisterReflectionForBinding
 import org.springframework.context.annotation.Configuration
 
@@ -19,3 +25,10 @@ import org.springframework.context.annotation.Configuration
     StoragePoolInfoUnavailable::class,
 )
 class StoragePoolNativeHints
+
+@Configuration(proxyBeanMethods = false)
+@RegisterReflection(
+    classes = [BtrfsProvider::class, MdProvider::class, UnraidProvider::class, ZfsProvider::class],
+    memberCategories = [MemberCategory.INVOKE_DECLARED_CONSTRUCTORS]
+)
+class StoragePoolConstructorHints

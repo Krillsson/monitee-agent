@@ -10,6 +10,7 @@ import com.krillsson.sysapi.core.domain.disk.Disk
 import com.krillsson.sysapi.core.domain.disk.DiskLoad
 import com.krillsson.sysapi.core.metrics.DiskMetrics
 import reactor.core.publisher.Flux
+import java.util.Optional
 
 class CachingDiskMetrics(private val diskMetrics: DiskMetrics, cacheConfiguration: CacheConfiguration) :
     DiskMetrics {
@@ -25,21 +26,21 @@ class CachingDiskMetrics(private val diskMetrics: DiskMetrics, cacheConfiguratio
         { diskMetrics.diskLoadsExcludingSmartData() },
         cacheConfiguration.duration, cacheConfiguration.unit
     )
-    private val diskQueryCache: LoadingCache<String, Disk?> = CacheBuilder.newBuilder()
+    private val diskQueryCache: LoadingCache<String, Optional<Disk>> = CacheBuilder.newBuilder()
         .expireAfterWrite(cacheConfiguration.duration, cacheConfiguration.unit)
-        .build(object : CacheLoader<String, Disk>() {
+        .build(object : CacheLoader<String, Optional<Disk>>() {
             @Throws(Exception::class)
-            override fun load(s: String): Disk? {
-                return diskMetrics.diskByName(s)
+            override fun load(s: String): Optional<Disk> {
+                return Optional.ofNullable(diskMetrics.diskByName(s))
             }
         })
-    private val diskLoadsQueryCache: LoadingCache<String, DiskLoad?> =
+    private val diskLoadsQueryCache: LoadingCache<String, Optional<DiskLoad>> =
         CacheBuilder.newBuilder()
             .expireAfterWrite(cacheConfiguration.duration, cacheConfiguration.unit)
-            .build(object : CacheLoader<String, DiskLoad?>() {
+            .build(object : CacheLoader<String, Optional<DiskLoad>>() {
                 @Throws(Exception::class)
-                override fun load(s: String): DiskLoad? {
-                    return diskMetrics.diskLoadByName(s)
+                override fun load(s: String): Optional<DiskLoad> {
+                    return Optional.ofNullable(diskMetrics.diskLoadByName(s))
                 }
             })
 
@@ -56,11 +57,11 @@ class CachingDiskMetrics(private val diskMetrics: DiskMetrics, cacheConfiguratio
     }
 
     override fun diskByName(name: String): Disk? {
-        return diskQueryCache.getUnchecked(name)
+        return diskQueryCache.getUnchecked(name).orElse(null)
     }
 
     override fun diskLoadByName(name: String): DiskLoad? {
-        return diskLoadsQueryCache.getUnchecked(name)
+        return diskLoadsQueryCache.getUnchecked(name).orElse(null)
     }
 
     override fun diskLoadEvents(): Flux<List<DiskLoad>> {
