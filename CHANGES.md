@@ -1,5 +1,7 @@
 ### Unreleased
 
+- UPnP port forwarding is off in the shipped configuration and is skipped while `user.password` is the default one, which is logged as a warning at startup.
+- An address that fails to sign in ten times in a row is answered with 429 for five minutes.
 - Feature: `SYSTEMD_SERVICE_FAILED`, `WINDOWS_SERVICE_RUNNING`, `CONTAINER_HEALTHY` and `CPU_IOWAIT` monitors, and `ioWaitPercentage` on `ProcessorMetrics`.
 - The .deb installs `/opt/sys-api` owned by root and no longer writable by other users, with `config` and `data` readable by root only.
 - Fix: `forwardHttpToHttps` redirects requests on the HTTP port to HTTPS.

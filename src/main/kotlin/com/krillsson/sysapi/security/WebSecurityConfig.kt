@@ -1,6 +1,8 @@
 package com.krillsson.sysapi.security
 
+import com.krillsson.sysapi.USER_CONFIG
 import com.krillsson.sysapi.config.YAMLConfigFile
+import com.krillsson.sysapi.util.logger
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
@@ -13,26 +15,22 @@ import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.security.web.PortMapper
 import org.springframework.security.web.PortMapperImpl
 import org.springframework.security.web.SecurityFilterChain
+import org.springframework.security.web.authentication.www.BasicAuthenticationFilter
+import java.time.Clock
 
 @Configuration
 @EnableWebSecurity
 class WebSecurityConfig {
 
+    private val logger by logger()
+
     @Bean
-    fun securityFilterChain(
-        http: HttpSecurity,
-        yamlConfigFile: YAMLConfigFile,
-        @Value("\${http.port}") httpPort: Int,
-        @Value("\${server.port}") httpsPort: Int
-    ): SecurityFilterChain? {
+    fun securityFilterChain(http: HttpSecurity, clock: Clock): SecurityFilterChain? {
         http.requestCache { it.disable() }
         http.logout { it.disable() }
         http.csrf { it.disable() }
         http.servletApi { it.disable() }
-        if (yamlConfigFile.forwardHttpToHttps) {
-            http.setSharedObject(PortMapper::class.java, httpsPortMapper(httpPort, httpsPort))
-            http.redirectToHttps(withDefaults())
-        }
+        http.addFilterBefore(SignInThrottleFilter(SignInThrottle(clock)), BasicAuthenticationFilter::class.java)
 
         return http.authorizeHttpRequests { authorizationManagerRequestMatcherRegistry ->
             authorizationManagerRequestMatcherRegistry
@@ -48,6 +46,9 @@ class WebSecurityConfig {
 
     @Autowired
     fun configure(auth: AuthenticationManagerBuilder, yamlConfigFile: YAMLConfigFile, passwordEncoder: PasswordEncoder) {
+        if (yamlConfigFile.user.hasDefaultPassword) {
+            logger.warn("user.password in $USER_CONFIG is still the default one. Change it before exposing the agent outside this machine")
+        }
         auth
             .inMemoryAuthentication()
             .withUser(yamlConfigFile.user.username)
