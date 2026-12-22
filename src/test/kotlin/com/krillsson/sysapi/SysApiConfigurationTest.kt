@@ -13,8 +13,10 @@ import io.mockk.mockk
 import io.mockk.verify
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.EnumSource
 import org.springframework.beans.factory.ObjectProvider
+import org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory
 
 class SysApiConfigurationTest {
     private val defaultMetrics = mockk<DefaultMetrics>(relaxed = true)
@@ -60,5 +62,19 @@ class SysApiConfigurationTest {
             mockk(),
             mockk()
         )
+    }
+
+    @ParameterizedTest
+    @CsvSource("true, 1", "false, 0")
+    fun `opens the HTTP port only when it is enabled`(httpEnabled: Boolean, connectors: Int) {
+        // Given
+        val factory = TomcatServletWebServerFactory(8443)
+
+        // When
+        SysApiConfiguration().cookieProcessorCustomizer(httpEnabled, 8080).customize(factory)
+
+        // Then
+        factory.additionalTomcatConnectors.size shouldBe connectors
+        factory.additionalTomcatConnectors.forEach { it.port shouldBe 8080 }
     }
 }
