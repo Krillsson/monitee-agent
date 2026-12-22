@@ -1,6 +1,10 @@
 ### Unreleased
 
 - Feature: `SYSTEMD_SERVICE_FAILED`, `WINDOWS_SERVICE_RUNNING`, `CONTAINER_HEALTHY` and `CPU_IOWAIT` monitors, and `ioWaitPercentage` on `ProcessorMetrics`.
+- The .deb installs `/opt/sys-api` owned by root and no longer writable by other users, with `config` and `data` readable by root only.
+- Fix: `forwardHttpToHttps` redirects requests on the HTTP port to HTTPS.
+- `http.enabled=false` in `application.properties` stops the agent from listening on the HTTP port.
+- GraphQL queries nested deeper than 20 levels or selecting more than 1000 fields are refused, configurable with `graphQl.maxQueryDepth` and `graphQl.maxQueryComplexity`.
 
 ### 0.52.0
 
