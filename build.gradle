@@ -381,9 +381,10 @@ task packageDeb(type: Deb) {
     }
 
     from('config') {
-        fileType CONFIG | NOREPLACE
         into '/opt/sys-api/config'
     }
+    configurationFile('/opt/sys-api/config/configuration.yml')
+    configurationFile('/opt/sys-api/config/application.properties')
 
     from('src/deb/opt/sys-api/data') {
         createDirectoryEntry = true
