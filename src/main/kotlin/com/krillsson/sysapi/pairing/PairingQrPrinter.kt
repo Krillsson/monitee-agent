@@ -66,7 +66,7 @@ class PairingQrPrinter(
         val mapping = upnpIgd.mapping()
         return PairingPayload(
             serverId = serverIdService.serverId,
-            caFingerprint = if (https) certificateManager.caCertificate()?.sha256Fingerprint() else null,
+            certificateFingerprint = if (https) certificateManager.serverCertificate()?.sha256Fingerprint() else null,
             name = configuration.notifications.serverName ?: EnvironmentUtils.hostName,
             local = PairingEndpoints.local(pairing.advertise, connectivityCheckService.findLocalIp(), port, https),
             remote = PairingEndpoints.remote(pairing.remote, mapping?.externalAddress, mapping?.port, https),

@@ -66,26 +66,13 @@ class SelfSignedCertificateManager {
                 val serverCertificate =
                         generateX509ServerCertificate(caCertificate, names.commonName, names.subjectAlternativeNames)
                 certificateKeyStore.store.saveCertificate(caCertificate, KEYSTORE_CA_ENTRY_ALIAS)
-                certificateKeyStore.store.saveCertificate(
-                        serverCertificate,
-                        KEYSTORE_ENTRY_ALIAS,
-                        arrayOf(serverCertificate.certificate, caCertificate.certificate)
-                )
+                certificateKeyStore.store.saveCertificate(serverCertificate, KEYSTORE_ENTRY_ALIAS)
                 certificateKeyStore.store.writeToFile(certificateKeyStore.file, KEYSTORE_PASSWORD)
                 writeCertificateToPemFile("self_signed_ca.crt", caCertificate.certificate)
                 writeCertificateToPemFile("self_signed_server.crt", serverCertificate.certificate)
             } else {
                 logger.debug("{} alias found. Use it for SSL", KEYSTORE_ENTRY_ALIAS)
-                val chainUpgraded = ServerCertificateChain.includeCa(
-                        certificateKeyStore.store,
-                        KEYSTORE_ENTRY_ALIAS,
-                        KEYSTORE_CA_ENTRY_ALIAS,
-                        KEYSTORE_PASSWORD.toCharArray()
-                )
-                if (chainUpgraded) {
-                    logger.info("Adding the CA certificate to the chain the server presents")
-                    certificateKeyStore.store.writeToFile(certificateKeyStore.file, KEYSTORE_PASSWORD)
-                }
+                readCertificateFromStore(certificateKeyStore.store, KEYSTORE_CA_ENTRY_ALIAS)
             }
         } catch (e: CertificateException) {
             logger.error("Failed to generate a new SSL Certificate.", e)
@@ -95,8 +82,11 @@ class SelfSignedCertificateManager {
         return certificateKeyStore.file
     }
 
-    fun caCertificate(): X509Certificate? =
-            ensureKeystore().store.getCertificate(KEYSTORE_CA_ENTRY_ALIAS) as X509Certificate?
+    private fun readCertificateFromStore(keystore: KeyStore, alias: String): X509Certificate =
+            keystore.getCertificate(alias) as X509Certificate
+
+    fun serverCertificate(): X509Certificate? =
+            ensureKeystore().store.getCertificate(KEYSTORE_ENTRY_ALIAS) as X509Certificate?
 
     @Throws(Exception::class)
     fun stop() {
@@ -150,21 +140,17 @@ class SelfSignedCertificateManager {
                 keystore.getCertificate(KEYSTORE_CA_ENTRY_ALIAS) != null
     }
 
-    private fun KeyStore.saveCertificate(
-            certificate: Certificate,
-            alias: String,
-            chain: Array<X509Certificate> = arrayOf(certificate.certificate)
-    ) {
+    private fun KeyStore.saveCertificate(certificate: Certificate, alias: String) {
         setKeyEntry(
                 alias,
                 certificate.keypair.private,
                 KEYSTORE_PASSWORD.toCharArray(),
-                chain
+                arrayOf(certificate.certificate)
         )
     }
 
     private fun KeyStore.writeToFile(file: File, password: String) =
-            FileOutputStream(file).use { store(it, password.toCharArray()) }
+            store(FileOutputStream(file), password.toCharArray())
 
     private fun writeCertificateToPemFile(fileName: String, certificate: X509Certificate) {
         val file = File("data${System.getProperty("file.separator")}$fileName")

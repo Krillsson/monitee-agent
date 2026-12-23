@@ -11,7 +11,6 @@
 - Update Spring Boot to 4.2.
 - Fix: asking for a disk, filesystem or GPU that doesn't exist answers null instead of failing.
 - Feature: a QR code in the startup log that the Monitee app can scan to add the server, configured under `pairing`.
-- The HTTPS port presents the self-signed CA certificate along with the server's own.
 
 ### 0.52.0
 

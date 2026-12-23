@@ -11,7 +11,7 @@ class PairingPayloadTest {
 
     private val payload = PairingPayload(
         serverId = UUID.fromString("4f1c2a9e-7b3d-4e8a-9c61-0d2f5b7a8e13"),
-        caFingerprint = "3q2-7wE2bVv7oPqkS0wq7m9m6k1a8yM4f9c0Zr2xYhE",
+        certificateFingerprint = "3q2-7wE2bVv7oPqkS0wq7m9m6k1a8yM4f9c0Zr2xYhE",
         name = "nas",
         local = listOf("192.168.1.10:8443"),
         remote = listOf("203.0.113.7:8443"),
@@ -31,7 +31,7 @@ class PairingPayloadTest {
     @Test
     fun `leaves out the fingerprint, the name and remote endpoints when there are none`() {
         // Given
-        val plain = payload.copy(caFingerprint = null, name = " ", remote = emptyList(), local = listOf("http://10.0.0.2:8080"))
+        val plain = payload.copy(certificateFingerprint = null, name = " ", remote = emptyList(), local = listOf("http://10.0.0.2:8080"))
 
         // When
         val uri = plain.toUri()

@@ -4,7 +4,7 @@ import java.util.UUID
 
 data class PairingPayload(
     val serverId: UUID,
-    val caFingerprint: String?,
+    val certificateFingerprint: String?,
     val name: String,
     val local: List<String>,
     val remote: List<String>,
@@ -26,7 +26,7 @@ data class PairingPayload(
     private fun parameters(): List<Pair<String, String>> = listOfNotNull(
         "v" to VERSION.toString(),
         "id" to serverId.toString(),
-        caFingerprint?.let { "fp" to it },
+        certificateFingerprint?.let { "fp" to it },
         name.takeIf { it.isNotBlank() }?.let { "n" to it.take(MAX_NAME_LENGTH) }
     ) + local.map { "l" to it } + remote.map { "r" to it } + listOf("u" to username, "p" to password)
 
