@@ -16,12 +16,14 @@ class ContainerNetworkInterfaces(configFile: YAMLConfigFile) {
 
     private val hidden = configFile.docker.hideContainerNetworks
 
-    fun isContainerNetwork(name: String) = hidden && patterns.any { it.matches(name) }
+    fun isContainerNetwork(name: String) = hidden && matches(name)
 
     fun <T> visible(interfaces: List<T>, name: (T) -> String) =
         if (hidden) interfaces.filterNot { isContainerNetwork(name(it)) } else interfaces
 
     companion object {
+        fun matches(name: String) = patterns.any { it.matches(name) }
+
         private val patterns = listOf(
             Regex("docker[0-9]+"),
             Regex("docker_gwbridge"),
