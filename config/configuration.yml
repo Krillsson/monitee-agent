@@ -250,6 +250,18 @@ mDNS:
 upnp:
   # asks the router to forward the HTTPS port. Skipped while user.password is the default one
   enabled: false
+# a QR code in the startup log that the Monitee app scans to add this server. It carries the
+# addresses below, the certificate fingerprint and the username and password
+pairing:
+  printQrOnStartup: true
+  # addresses to put in the QR code instead of the one the agent finds. In a container on a bridge
+  # network, the host's IP and the published HTTPS port
+  advertise: [ ]
+  # - 192.168.1.10:8443
+  # addresses reachable from outside the network. Without them, the router's address is used when
+  # upnp opened the port
+  remote: [ ]
+  # - myserver.duckdns.org:8443
 forwardHttpToHttps: false
 graphQl:
   # print slow queries and field resolving to the log

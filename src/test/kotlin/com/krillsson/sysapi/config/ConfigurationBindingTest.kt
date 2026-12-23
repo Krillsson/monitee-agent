@@ -161,6 +161,19 @@ class ConfigurationBindingTest {
     }
 
     @Test
+    fun `an environment variable sets the pairing addresses as a comma separated list`() {
+        // Given
+        val environment = mapOf("PAIRING_ADVERTISE" to "192.168.1.10:8443,[fd00::5]:8443")
+
+        // When
+        val bound = bind(minimal, environment)
+
+        // Then
+        bound.pairing.advertise shouldContainExactly listOf("192.168.1.10:8443", "[fd00::5]:8443")
+        bound.pairing.printQrOnStartup shouldBe true
+    }
+
+    @Test
     fun `unrelated environment variables are ignored`() {
         // Given
         val environment = mapOf("USER" to "root", "HOME" to "/root", "PATH" to "/usr/bin")
