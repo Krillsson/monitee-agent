@@ -10,5 +10,5 @@ fi
 if [[ -f "/etc/init.d/sys-api" ]]; then
     update-rc.d sys-api defaults
 fi
-ln -s /opt/sys-api/config/application.properties /etc/application.properties
-ln -s /opt/sys-api/bin/sys-api-server /usr/bin/sys-api-server
+ln -sf /opt/sys-api/config/application.properties /etc/application.properties
+ln -sf /opt/sys-api/bin/sys-api-server /usr/bin/sys-api-server
