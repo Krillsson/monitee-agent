@@ -11,9 +11,9 @@ import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Service
 import reactor.core.publisher.Sinks
 import retrofit2.Response
+import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.InetSocketAddress
-import java.net.Socket
 import java.util.concurrent.TimeUnit
 
 @Service
@@ -74,19 +74,26 @@ class ConnectivityCheckService(
     fun getConnectivity() = _connectivity
 
     fun findLocalIp(): InetAddress {
-        val socket = Socket()
-        return try {
-            socket.connect(InetSocketAddress("google.com", 80))
-            socket.localAddress
-        } catch (exception: Exception) {
-            val localHost = InetAddress.getLocalHost()
-            logger.error("Exception while resolving local IP, resorting to $localHost", exception)
-            localHost
+        val routed = runCatching { defaultRouteSourceAddress() }
+        val address = routed.getOrNull()
+        return when {
+            address != null && !address.isAnyLocalAddress -> address
+            else -> {
+                val localHost = InetAddress.getLocalHost()
+                logger.error("Exception while resolving local IP, resorting to $localHost", routed.exceptionOrNull())
+                localHost
+            }
         }
+    }
+
+    private fun defaultRouteSourceAddress(): InetAddress = DatagramSocket().use { socket ->
+        socket.connect(routeProbe)
+        socket.localAddress
     }
 
     companion object {
         const val externalIpStoreKey = "externalIp"
         val defaultConnectivity = Connectivity(null, null, null, null)
+        private val routeProbe = InetSocketAddress(InetAddress.getByAddress(byteArrayOf(8, 8, 8, 8)), 53)
     }
 }
