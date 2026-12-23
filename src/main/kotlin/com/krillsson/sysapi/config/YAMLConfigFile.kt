@@ -45,5 +45,6 @@ data class YAMLConfigFile(
     val selfSignedCertificates: SelfSignedCertificateConfiguration,
     val mDNS: MdnsConfiguration = MdnsConfiguration(false),
     val formatting: FormattingConfiguration = FormattingConfiguration(),
-    val upnp: UpnpIgdConfiguration = UpnpIgdConfiguration(false)
+    val upnp: UpnpIgdConfiguration = UpnpIgdConfiguration(false),
+    val pairing: PairingConfiguration = PairingConfiguration()
 )
