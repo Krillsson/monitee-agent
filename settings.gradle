@@ -9,3 +9,4 @@ rootProject.name = 'monitee-agent'
 
 include 'sysapi'
 project(':sysapi').projectDir = file('agent')
+include 'desktop'
