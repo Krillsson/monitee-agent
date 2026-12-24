@@ -97,7 +97,7 @@ It publishes and monitors values from [OSHI](https://github.com/oshi/oshi) with 
 
 ### GraphQL
 
-GraphQL is available through the `/graphql` endpoint. Checkout the [schema](src/main/resources/graphql). There's also a set of sample queries in the [sample-queries](src/dist/sample-queries) directory
+GraphQL is available through the `/graphql` endpoint. Checkout the [schema](agent/src/main/resources/graphql). There's also a set of sample queries in the [sample-queries](agent/src/dist/sample-queries) directory
 
 A GraphQL playground for trying out the API is available at `<IP>:8080/graphiql`. If you don't want to expose it, turn it off in _application.properties_:
 

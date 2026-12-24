@@ -44,7 +44,7 @@ class ConfigurationBindingTest {
     @Test
     fun `the shipped configuration binds to what Jackson produced`() {
         // Given
-        val yaml = File("config/configuration.yml").readText()
+        val yaml = javaClass.getResource("/config/configuration.yml")!!.readText()
 
         // When
         val bound = bind(yaml)
@@ -68,7 +68,7 @@ class ConfigurationBindingTest {
     @Test
     fun `a blank list in the shipped configuration binds to an empty list`() {
         // Given
-        val yaml = File("config/configuration.yml").readText()
+        val yaml = javaClass.getResource("/config/configuration.yml")!!.readText()
 
         // When
         val bound = bind(yaml)
@@ -109,7 +109,7 @@ class ConfigurationBindingTest {
     @Test
     fun `the shipped configuration has no unknown keys`() {
         // Given
-        val yaml = File("config/configuration.yml").readText()
+        val yaml = javaClass.getResource("/config/configuration.yml")!!.readText()
         val names = BoundNames()
 
         // When
@@ -184,7 +184,7 @@ class ConfigurationBindingTest {
         // Given
         val file = File(dir, "configuration.yml")
         file.writeText(
-            File("config/configuration.yml").readText() + "\n" + """
+            javaClass.getResource("/config/configuration.yml")!!.readText() + "\n" + """
                 ---
                 user:
                   username: monitee
