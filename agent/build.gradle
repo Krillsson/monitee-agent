@@ -11,30 +11,26 @@ plugins {
     id 'java'
     id 'application'
     id 'jacoco'
-    // https://github.com/spring-projects/spring-graphql/issues/924
-    id 'org.springframework.boot' version '4.2.1'
-    id 'io.spring.dependency-management' version '1.1.7'
-    id 'org.hibernate.orm' version '7.4.18.Final'
-    id 'org.graalvm.buildtools.native' version '1.1.21'
-    id 'org.jetbrains.kotlin.jvm' version '2.4.21'
-    id 'org.jetbrains.kotlin.plugin.spring' version '2.4.21'
-    id 'org.jetbrains.kotlin.plugin.jpa' version '2.4.21'
-    id 'com.github.gmazzo.buildconfig' version '5.3.5'
-    id "org.jetbrains.kotlin.plugin.allopen" version "2.4.21"
-    id "com.google.cloud.tools.jib" version "3.4.1"
-    id "com.github.johnrengelman.shadow" version "8.1.1"
-    id "com.netflix.nebula.ospackage" version "11.11.2"
+    id 'org.springframework.boot'
+    id 'io.spring.dependency-management'
+    id 'org.hibernate.orm'
+    id 'org.graalvm.buildtools.native'
+    id 'org.jetbrains.kotlin.jvm'
+    id 'org.jetbrains.kotlin.plugin.spring'
+    id 'org.jetbrains.kotlin.plugin.jpa'
+    id 'com.github.gmazzo.buildconfig'
+    id "org.jetbrains.kotlin.plugin.allopen"
+    id "com.google.cloud.tools.jib"
+    id "com.github.johnrengelman.shadow"
+    id "com.netflix.nebula.ospackage"
 }
 apply plugin: 'io.github.fvarrui.javapackager.plugin'
 
-group = 'com.krillsson'
-version = '0.52.0'
-
 def imageArch = findProperty("imageArch")?.toString()?.trim()
 def largestSupportedPageSize = 65536
-def nativeDir = findProperty("nativeDir")?.toString()?.trim()?.with { file(it) }
+def nativeDir = findProperty("nativeDir")?.toString()?.trim()?.with { rootProject.file(it) }
 def baseImage = findProperty("baseImage")?.toString()?.trim() ?:
-        "krillsson/openjdk21-ubuntu-systemd:${file('Dockerfile').bytes.digest('SHA-256').take(12)}"
+        "krillsson/openjdk21-ubuntu-systemd:${rootProject.file('Dockerfile').bytes.digest('SHA-256').take(12)}"
 
 buildConfig {
     buildConfigField("String", "APP_VERSION", provider { "\"${project.version}\"" })
@@ -101,7 +97,7 @@ def launcherScripts = tasks.register('launcherScripts', Copy) {
     def nativeArgs = jvmArgs.findAll { it.startsWith('-Xm') || it.startsWith('-D') }
     inputs.property("version", project.version)
     inputs.property("jvmArgs", jvmArgs)
-    from "$rootDir/src/launcher"
+    from "$projectDir/src/launcher"
     into layout.buildDirectory.dir("launcher")
     filesMatching('sysapi-launcher') {
         filter(org.apache.tools.ant.filters.ReplaceTokens, tokens: [
@@ -232,6 +228,10 @@ processResources {
 application {
     mainClass.set('com.krillsson.sysapi.SysAPIApplicationKt')
     applicationDefaultJvmArgs = jvmArgs
+}
+
+tasks.named('run') {
+    workingDir = rootDir
 }
 
 jar {
@@ -381,7 +381,7 @@ task packageDeb(type: Deb) {
         into '/opt/sys-api/lib'
     }
 
-    from('config') {
+    from(rootProject.file('config')) {
         fileType CONFIG | NOREPLACE
         into '/opt/sys-api/config'
     }
@@ -404,24 +404,24 @@ task packageWindowsInstaller(type: io.github.fvarrui.javapackager.gradle.Package
     generateInstaller = true
     administratorRequired = true
     platform = "windows"
-    assetsDir = file("$rootDir/src/win/assets")
+    assetsDir = file("$projectDir/src/win/assets")
     additionalResources = [
-            file("$rootDir/src/dist/sample-queries"),
+            file("$projectDir/src/dist/sample-queries"),
             file("$rootDir/config"),
-            file("$rootDir/src/win/bin/sys-API-servicew.exe"),
-            file("$rootDir/src/win/config/sys-API-servicew.xml"),
+            file("$projectDir/src/win/bin/sys-API-servicew.exe"),
+            file("$projectDir/src/win/config/sys-API-servicew.xml"),
             layout.buildDirectory.file("launcher/sysapi-launcher.ps1").get().asFile,
-            file("$rootDir/src/win/scripts/install-service.bat"),
-            file("$rootDir/src/win/scripts/start-service.bat"),
-            file("$rootDir/src/win/scripts/stop-service.bat"),
-            file("$rootDir/src/win/scripts/uninstall-service.bat")
+            file("$projectDir/src/win/scripts/install-service.bat"),
+            file("$projectDir/src/win/scripts/start-service.bat"),
+            file("$projectDir/src/win/scripts/stop-service.bat"),
+            file("$projectDir/src/win/scripts/uninstall-service.bat")
     ] + (nativeDir ? [layout.buildDirectory.dir("win-native/native").get().asFile] : [])
     winConfig {
         headerType = "console"
         generateMsi = false
         generateMsm = false
         setupMode = "installForAllUsers"
-        icoFile = file("$rootDir/src/win/assets/icon.ico")
+        icoFile = file("$projectDir/src/win/assets/icon.ico")
     }
 }
 
