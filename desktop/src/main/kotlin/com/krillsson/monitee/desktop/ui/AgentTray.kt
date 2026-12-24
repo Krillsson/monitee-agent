@@ -1,16 +1,13 @@
 package com.krillsson.monitee.desktop.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.krillsson.monitee.desktop.service.ServiceAction
 import com.krillsson.monitee.desktop.service.actions
 import com.krillsson.monitee.desktop.status.AgentStatus
 import dev.nucleusframework.tray.Tray
+import dev.nucleusframework.tray.utils.isMenuBarInDarkMode
 
 @Composable
 fun AgentTray(
@@ -20,8 +17,9 @@ fun AgentTray(
     onQuit: () -> Unit
 ) {
     val actions = status.service.actions()
+    val ink = trayInk(isMenuBarInDarkMode())
     Tray(
-        iconContent = { Box(Modifier.size(24.dp).background(status.display.color(), CircleShape)) },
+        iconContent = { TrayGlyph(ink, status.display.color(), Modifier.fillMaxSize()) },
         tooltip = "Monitee agent: ${status.display.label}",
         primaryAction = onOpen
     ) {
