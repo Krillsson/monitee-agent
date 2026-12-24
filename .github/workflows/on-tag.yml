@@ -45,6 +45,11 @@ jobs:
         with:
           name: sys-api-debian-package
           path: staging/deb/
+      - name: Download desktop packages artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: monitee-desktop-linux-packages
+          path: staging/desktop/
       - name: Download windows setup artifact
         uses: actions/download-artifact@v4
         with:
@@ -56,6 +61,7 @@ jobs:
           mkdir -p release-artifacts
           mv staging/shadow/*.zip "release-artifacts/sysapi-shadow-${TAG}.zip"
           mv staging/deb/*.deb release-artifacts/
+          mv staging/desktop/*.deb staging/desktop/*.rpm release-artifacts/
           mv staging/win/*.exe release-artifacts/
       - name: Create draft release
         run: |
@@ -66,6 +72,7 @@ jobs:
             --notes-file release-notes.md \
             "release-artifacts/sysapi-shadow-${TAG}.zip" \
             release-artifacts/*.deb \
+            release-artifacts/*.rpm \
             release-artifacts/*.exe
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
