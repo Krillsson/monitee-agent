@@ -56,7 +56,14 @@ compose.desktop {
             packageName = 'monitee-desktop'
             packageVersion = project.version.toString()
             modules('java.instrument', 'jdk.unsupported')
+            linux {
+                iconFile = file('icons/monitee-desktop.png')
+            }
+            windows {
+                iconFile = file('icons/monitee-desktop.ico')
+            }
             macOS {
+                iconFile = file('icons/monitee-desktop.icns')
                 // macOS refuses a bundle version that starts with 0
                 packageVersion = project.version.toString().replaceFirst(/^0\./, '1.')
             }
@@ -88,6 +95,9 @@ ospackage {
     into('/usr/share/polkit-1/rules.d') {
         from('src/linux/polkit')
         fileMode 0644
+    }
+    into('/usr/share/icons/hicolor/scalable/apps') {
+        from('icons/monitee-desktop.svg')
     }
     [48, 128, 256].each { size ->
         into("/usr/share/icons/hicolor/${size}x${size}/apps") {

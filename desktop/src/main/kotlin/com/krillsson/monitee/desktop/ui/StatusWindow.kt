@@ -24,6 +24,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.res.loadImageBitmap
+import androidx.compose.ui.res.useResource
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
@@ -47,6 +50,7 @@ fun StatusWindow(
     Window(
         onCloseRequest = onClose,
         title = "Monitee Agent",
+        icon = remember { BitmapPainter(useResource("icon.png", ::loadImageBitmap)) },
         state = rememberWindowState(size = DpSize(420.dp, 640.dp))
     ) {
         MaterialTheme {
