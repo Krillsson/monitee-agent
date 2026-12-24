@@ -2,6 +2,7 @@ package com.krillsson.sysapi.security
 
 import com.krillsson.sysapi.USER_CONFIG
 import com.krillsson.sysapi.config.YAMLConfigFile
+import com.krillsson.sysapi.localapi.LoopbackOnlyFilter
 import com.krillsson.sysapi.util.logger
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Value
@@ -37,6 +38,7 @@ class WebSecurityConfig {
         http.csrf { it.disable() }
         http.servletApi { it.disable() }
         http.addFilterBefore(SignInThrottleFilter(SignInThrottle(clock)), BasicAuthenticationFilter::class.java)
+        http.addFilterBefore(LoopbackOnlyFilter(), BasicAuthenticationFilter::class.java)
         if (yamlConfigFile.forwardHttpToHttps) {
             http.setSharedObject(PortMapper::class.java, httpsPortMapper(httpPort, httpsPort))
             http.redirectToHttps(withDefaults())
@@ -45,6 +47,7 @@ class WebSecurityConfig {
         return http.authorizeHttpRequests { authorizationManagerRequestMatcherRegistry ->
             authorizationManagerRequestMatcherRegistry
                 .requestMatchers("/actuator/health").permitAll()
+                .requestMatchers("${LoopbackOnlyFilter.PATH_PREFIX}**").permitAll()
                 .requestMatchers("/**").authenticated()
         }
             .httpBasic(withDefaults())
