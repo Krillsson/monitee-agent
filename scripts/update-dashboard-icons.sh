@@ -1,6 +1,6 @@
 #!/bin/sh
 set -e
-out="$(dirname "$0")/../src/main/resources/dashboard-icons.txt"
+out="$(dirname "$0")/../agent/src/main/resources/dashboard-icons.txt"
 curl -sfL https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/tree.json \
   | python3 -c '
 import json, sys

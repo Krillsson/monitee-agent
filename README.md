@@ -45,7 +45,7 @@ Currently, you can monitor
 
 ### GraphQL
 
-GraphQL is available through the `/graphql` endpoint. Checkout the [schema](src/main/resources/). There's also a set of sample queries in the _sample-queries_ directory
+GraphQL is available through the `/graphql` endpoint. Checkout the [schema](agent/src/main/resources/). There's also a set of sample queries in the _sample-queries_ directory
 
 A web-UI for trying out the GraphQL-API is also available at `<IP>:8080/graphiql`. If you don't want to expose this functionality. It can be disabled via the configuration.
 

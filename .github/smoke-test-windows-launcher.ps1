@@ -3,7 +3,7 @@
 # and it exits on its own once the launcher is killed.
 #
 # usage: smoke-test-windows-launcher.ps1 [build-dir]
-param([string] $BuildDir = 'build')
+param([string] $BuildDir = 'agent/build')
 
 $timeoutSeconds = 180
 $shutdownSeconds = 60
