@@ -4,7 +4,6 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
-import java.io.File
 
 class ConfigurationBindingTest {
 
@@ -38,7 +37,7 @@ class ConfigurationBindingTest {
     @Test
     fun `the shipped configuration binds to what Jackson produced`() {
         // Given
-        val yaml = File("config/configuration.yml").readText()
+        val yaml = javaClass.getResource("/config/configuration.yml")!!.readText()
 
         // When
         val bound = bind(yaml)
@@ -62,7 +61,7 @@ class ConfigurationBindingTest {
     @Test
     fun `a blank list in the shipped configuration binds to an empty list`() {
         // Given
-        val yaml = File("config/configuration.yml").readText()
+        val yaml = javaClass.getResource("/config/configuration.yml")!!.readText()
 
         // When
         val bound = bind(yaml)
@@ -103,7 +102,7 @@ class ConfigurationBindingTest {
     @Test
     fun `the shipped configuration has no unknown keys`() {
         // Given
-        val yaml = File("config/configuration.yml").readText()
+        val yaml = javaClass.getResource("/config/configuration.yml")!!.readText()
         val names = BoundNames()
 
         // When
