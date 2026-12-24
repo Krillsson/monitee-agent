@@ -6,7 +6,7 @@ on:
   pull_request:
     branches:
       - master
-      - 'feature/#495_desktop_tray_app'
+      - 'feature/#495_**'
 jobs:
   build:
     uses: ./.github/workflows/build.yml
