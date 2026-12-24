@@ -1,0 +1,10 @@
+#!/bin/sh
+getent group monitee >/dev/null || groupadd --system monitee
+user="${SUDO_USER:-}"
+if [ -z "$user" ] && [ -n "${PKEXEC_UID:-}" ]; then
+    user="$(id -nu "$PKEXEC_UID")"
+fi
+if [ -n "$user" ] && [ "$user" != "root" ]; then
+    usermod -aG monitee "$user" || true
+fi
+exit 0

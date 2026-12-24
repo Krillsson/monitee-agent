@@ -231,6 +231,28 @@ jobs:
           name: sys-api-debian-package
           path: agent/build/distributions/*.deb
 
+  desktop-linux:
+    name: Build desktop deb and rpm packages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CHECKOUT_REF }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'gradle'
+      - name: Build .deb and .rpm
+        run: ./gradlew :desktop:packageDesktopDeb :desktop:packageDesktopRpm
+      - name: Store desktop packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: monitee-desktop-linux-packages
+          path: |
+            desktop/build/distributions/*.deb
+            desktop/build/distributions/*.rpm
+
   cmd:
     name: Build sys-API command line .zip
     needs: [native-linux, native-windows]
