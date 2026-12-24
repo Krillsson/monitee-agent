@@ -255,6 +255,9 @@ shadowDistZip {
     from(launcherScripts) {
         into "sysapi-shadow-${project.version}/"
     }
+    from("$projectDir/src/mac") {
+        into "sysapi-shadow-${project.version}/macos/"
+    }
     if (nativeDir) {
         from(nativeDir) {
             include 'linux-*/**', 'windows-amd64/**'

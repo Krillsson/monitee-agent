@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.krillsson.monitee.agent</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/sh</string>
+        <string>@APP_HOME@/run.sh</string>
+    </array>
+    <key>WorkingDirectory</key>
+    <string>@APP_HOME@</string>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>JAVA_HOME</key>
+        <string>@JAVA_HOME@</string>
+        <key>PATH</key>
+        <string>/usr/bin:/bin:/usr/sbin:/sbin</string>
+        <key>LOGGING_FILE_NAME</key>
+        <string>@LOG_DIR@/agent.log</string>
+        <key>LOGGING_THRESHOLD_CONSOLE</key>
+        <string>OFF</string>
+    </dict>
+    <key>StandardOutPath</key>
+    <string>@LOG_DIR@/launcher.log</string>
+    <key>StandardErrorPath</key>
+    <string>@LOG_DIR@/launcher.log</string>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>ExitTimeOut</key>
+    <integer>60</integer>
+</dict>
+</plist>
