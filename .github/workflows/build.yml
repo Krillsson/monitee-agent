@@ -37,7 +37,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: test-results
-          path: agent/build/reports/tests/test
+          path: |
+            agent/build/reports/tests/test
+            desktop/build/reports/tests/test
 
   native-linux:
     name: Build native binary (${{ matrix.platform }})
