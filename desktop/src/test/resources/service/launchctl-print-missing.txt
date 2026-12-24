@@ -1,0 +1,2 @@
+Bad request.
+Could not find service "com.krillsson.monitee.agent" in domain for system
