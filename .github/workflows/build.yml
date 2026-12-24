@@ -32,6 +32,10 @@ jobs:
         run: |
           agent/src/test/launcher/launcher-test.sh dash
           agent/src/test/launcher/launcher-test.sh bash
+      - name: Run macOS service script tests
+        run: |
+          agent/src/test/mac/service-test.sh dash
+          agent/src/test/mac/service-test.sh bash
       - name: Store test report
         if: always()
         uses: actions/upload-artifact@v4
