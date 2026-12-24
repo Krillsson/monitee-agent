@@ -92,3 +92,14 @@ Again, press **CTRL+C** to get back to the terminal
 Now you are ready to proceed to next step
 
 **Connect App to Server**
+
+## macOS
+
+Install Java 21 or later (for example `brew install openjdk@21`), download and unzip *sysapi-shadow-x.x.x.zip* as above, then install the agent as a service that starts at boot:
+
+```bash
+cd sysapi-shadow-x.x.x
+sudo ./macos/install-service.sh
+```
+
+It is installed in `/Library/Application Support/Monitee Agent`. Set your user and password in its `config/configuration.yml`, then restart it with `sudo launchctl kickstart -k system/com.krillsson.monitee.agent`. Logs are in `/Library/Logs/monitee-agent`. `sudo ./macos/uninstall-service.sh` removes the service and keeps your config and data.
