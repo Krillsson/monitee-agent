@@ -21,8 +21,10 @@ function Check([string] $Step, [string] $Description, [bool] $Condition) {
 
 function Install([string] $Components) {
     $log = Join-Path $PWD "setup-$Components.log"
-    $process = Start-Process $setup -Wait -PassThru -ArgumentList `
+    # Start-Process -Wait would also wait for the tray app the installer starts
+    $process = Start-Process $setup -PassThru -ArgumentList `
         '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/TASKS=service', "/COMPONENTS=$Components", "/LOG=$log"
+    $process.WaitForExit()
     $process.ExitCode
 }
 
@@ -49,7 +51,7 @@ Check $step 'adds the ACE only once' (([regex]::Matches((Sddl), [regex]::Escape(
 Check $step 'removes the tray app' (-not (Test-Path $trayExe))
 Check $step 'removes the autostart entry' ($null -eq (TrayAutostart))
 
-Start-Process (Join-Path $app 'unins000.exe') -Wait -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
+(Start-Process (Join-Path $app 'unins000.exe') -PassThru -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART').WaitForExit()
 $deadline = (Get-Date).AddSeconds(120)
 while ((Test-Path (Join-Path $app 'unins000.exe')) -and (Get-Date) -lt $deadline) {
     Start-Sleep -Seconds 2
