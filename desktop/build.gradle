@@ -48,6 +48,13 @@ tasks.named('test') {
     useJUnitPlatform()
 }
 
+tasks.named('processResources') {
+    inputs.property('version', project.version.toString())
+    filesMatching('version.properties') {
+        expand(version: project.version.toString())
+    }
+}
+
 compose.desktop {
     application {
         mainClass = 'com.krillsson.monitee.desktop.MainKt'

@@ -35,6 +35,8 @@ import com.krillsson.monitee.desktop.agent.LocalApiClient
 import com.krillsson.monitee.desktop.service.ServiceAction
 import com.krillsson.monitee.desktop.service.actions
 import com.krillsson.monitee.desktop.status.AgentStatus
+import com.krillsson.monitee.desktop.update.ReleaseVersion
+import com.krillsson.monitee.desktop.update.UpdateProgress
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -45,6 +47,9 @@ fun StatusWindow(
     actionError: String?,
     client: LocalApiClient,
     onAction: (ServiceAction) -> Unit,
+    offeredUpdate: ReleaseVersion?,
+    updateProgress: UpdateProgress,
+    onUpdate: () -> Unit,
     onClose: () -> Unit
 ) {
     Window(
@@ -62,6 +67,7 @@ fun StatusWindow(
                     StatusHeader(status)
                     ActionButtons(status, onAction)
                     actionError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    UpdateSection(offeredUpdate, updateProgress, onUpdate)
                     status.lifecycle?.let { lifecycle ->
                         Text("Version ${lifecycle.version}", style = MaterialTheme.typography.bodyMedium)
                         Text("Events", style = MaterialTheme.typography.titleSmall)
@@ -94,6 +100,22 @@ private fun ActionButtons(status: AgentStatus, onAction: (ServiceAction) -> Unit
             Button(onClick = { onAction(action) }, enabled = action.isAllowed(actions)) { Text(action.label) }
         }
     }
+}
+
+@Composable
+private fun UpdateSection(offeredUpdate: ReleaseVersion?, progress: UpdateProgress, onUpdate: () -> Unit) {
+    offeredUpdate?.let { version ->
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Version $version is available", style = MaterialTheme.typography.bodyMedium)
+            OutlinedButton(onClick = onUpdate, enabled = progress != UpdateProgress.Working) { Text(updateLabel(version, progress)) }
+        }
+    }
+    (progress as? UpdateProgress.Failed)?.let { Text(it.message, color = MaterialTheme.colorScheme.error) }
+}
+
+fun updateLabel(version: ReleaseVersion, progress: UpdateProgress): String = when (progress) {
+    UpdateProgress.Working -> "Updating to $version…"
+    else -> "Update to $version"
 }
 
 @Composable

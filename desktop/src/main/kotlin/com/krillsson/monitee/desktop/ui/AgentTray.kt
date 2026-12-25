@@ -6,6 +6,8 @@ import androidx.compose.ui.Modifier
 import com.krillsson.monitee.desktop.service.ServiceAction
 import com.krillsson.monitee.desktop.service.actions
 import com.krillsson.monitee.desktop.status.AgentStatus
+import com.krillsson.monitee.desktop.update.ReleaseVersion
+import com.krillsson.monitee.desktop.update.UpdateProgress
 import dev.nucleusframework.tray.Tray
 import dev.nucleusframework.tray.utils.isMenuBarInDarkMode
 
@@ -14,6 +16,9 @@ fun AgentTray(
     status: AgentStatus,
     onOpen: () -> Unit,
     onAction: (ServiceAction) -> Unit,
+    offeredUpdate: ReleaseVersion?,
+    updateProgress: UpdateProgress,
+    onUpdate: () -> Unit,
     onQuit: () -> Unit
 ) {
     val actions = status.service.actions()
@@ -25,6 +30,10 @@ fun AgentTray(
     ) {
         Item(label = "Agent: ${status.display.label}", isEnabled = false)
         Divider()
+        if (offeredUpdate != null) {
+            Item(label = updateLabel(offeredUpdate, updateProgress), isEnabled = updateProgress != UpdateProgress.Working) { onUpdate() }
+            Divider()
+        }
         ServiceAction.entries.forEach { action ->
             Item(label = action.label, isEnabled = action.isAllowed(actions)) { onAction(action) }
         }
