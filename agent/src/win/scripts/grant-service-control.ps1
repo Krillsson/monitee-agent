@@ -1,6 +1,6 @@
 param([string] $Service = 'sys-api')
 
-$interactiveUsersAce = '(A;;RPWPLCLOCRRC;;;IU)'
+$interactiveUsersAce = '(A;;LCRPWPLOCRRC;;;IU)'
 
 function Add-InteractiveUsersAce([string] $Sddl) {
     $saclStart = $Sddl.IndexOf('S:')
