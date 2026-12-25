@@ -23,6 +23,11 @@ class UpnpIgd(
 
     private var mappedGateway: GatewayDevice? = null
 
+    @Volatile
+    private var mapping: Mapping? = null
+
+    data class Mapping(val externalAddress: InetAddress?, val port: Int)
+
     companion object {
         private const val PROTOCOL = "TCP"
     }
@@ -45,11 +50,11 @@ class UpnpIgd(
                     when (checkPortAvailability(activeGW, port)) {
                         PortMappingAvailability.Available -> {
                             if (requestPortMapping(activeGW, port, localAddress)) {
-                                mappedGateway = activeGW
+                                mapped(activeGW, port)
                             }
                         }
 
-                        PortMappingAvailability.AlreadyMappedToThisDevice -> mappedGateway = activeGW
+                        PortMappingAvailability.AlreadyMappedToThisDevice -> mapped(activeGW, port)
                         PortMappingAvailability.AlreadyMappedToAnotherDevice -> Unit
                     }
                 }
@@ -57,6 +62,20 @@ class UpnpIgd(
         } catch (exception: Exception) {
             logger.error("Error occurred while performing UPnP-IGD mapping", exception)
         }
+    }
+
+    fun mapping(): Mapping? = mapping
+
+    private fun mapped(gateway: GatewayDevice, port: Int) {
+        mappedGateway = gateway
+        mapping = Mapping(externalAddress(gateway), port)
+    }
+
+    private fun externalAddress(gateway: GatewayDevice): InetAddress? = try {
+        gateway.externalIPAddress?.let { InetAddress.getByName(it) }
+    } catch (exception: Exception) {
+        logger.info("Gateway did not tell its external address: ${exception.message}")
+        null
     }
 
     private fun requestPortMapping(
@@ -129,6 +148,7 @@ class UpnpIgd(
             logger.info("Releasing static lease to $port")
             device.deletePortMapping(port, PROTOCOL)
             mappedGateway = null
+            mapping = null
         } catch (exception: Exception) {
             logger.error("Error occurred while releasing UPnP-IGD mapping", exception)
         }

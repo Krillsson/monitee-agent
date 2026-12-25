@@ -21,6 +21,7 @@ import org.springframework.context.annotation.Configuration
     LinuxConfiguration::class,
     LogReaderConfiguration::class,
     MdnsConfiguration::class,
+    PairingConfiguration::class,
     MetricsConfiguration::class,
     UpsConfiguration::class,
     StoragePoolConfiguration::class,

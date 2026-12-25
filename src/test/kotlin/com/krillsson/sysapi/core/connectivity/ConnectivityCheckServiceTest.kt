@@ -40,4 +40,16 @@ class ConnectivityCheckServiceTest {
         // Then
         service.getConnectivity().connected shouldBe null
     }
+
+    @Test
+    fun `finds a concrete local address without a dns lookup or a connection`() {
+        // Given
+        val service = service(enabled = true)
+
+        // When
+        val address = service.findLocalIp()
+
+        // Then
+        address.isAnyLocalAddress shouldBe false
+    }
 }

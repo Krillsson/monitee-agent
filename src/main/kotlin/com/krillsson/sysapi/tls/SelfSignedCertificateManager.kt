@@ -85,6 +85,9 @@ class SelfSignedCertificateManager {
     private fun readCertificateFromStore(keystore: KeyStore, alias: String): X509Certificate =
             keystore.getCertificate(alias) as X509Certificate
 
+    fun serverCertificate(): X509Certificate? =
+            ensureKeystore().store.getCertificate(KEYSTORE_ENTRY_ALIAS) as X509Certificate?
+
     @Throws(Exception::class)
     fun stop() {
         // Nothing to do.
