@@ -57,7 +57,7 @@ Type: filesandordirs; Name: "{app}\{#TrayFolder}"
 Type: files; Name: "{autoprograms}\{#TrayName}.lnk"; Components: not tray
 
 [Files]
-Source: "${info.appFolder}\*"; DestDir: "{app}"; Excludes: "\config\*,\{#TrayFolder}\*"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "${info.appFolder}\*"; DestDir: "{app}"; Excludes: "\config\*,\{#TrayFolder}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "${info.appFolder}\config\*"; DestDir: "{app}\config"; Flags: onlyifdoesntexist
 Source: "${info.appFolder}\{#TrayFolder}\*"; DestDir: "{app}\{#TrayFolder}"; Components: tray; Flags: ignoreversion recursesubdirs createallsubdirs
 

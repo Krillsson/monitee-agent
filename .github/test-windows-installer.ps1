@@ -9,7 +9,7 @@ $setup = (Get-ChildItem $BuildDir -Filter '*.exe' | Select-Object -First 1).Full
 $app = Join-Path $env:ProgramFiles 'sysapi'
 $trayExe = Join-Path $app 'monitee-desktop\monitee-desktop.exe'
 $runKey = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run'
-$ace = '(A;;RPWPLCLOCRRC;;;IU)'
+$ace = '(A;;LCRPWPLOCRRC;;;IU)'
 $failures = 0
 
 function Check([string] $Step, [string] $Description, [bool] $Condition) {
