@@ -7,6 +7,7 @@ properties="/opt/sys-api/config/application.properties"
 marker="# Managed by the Monitee Proxmox VE installer. Run it again to change these, edits here are overwritten."
 pve_user="monitee@pve"
 power_role="MoniteePower"
+user_comment="Created by the Monitee Proxmox VE installer"
 node="$(hostname)"
 token="agent-${node}"
 token_id="${pve_user}!${token}"
@@ -70,7 +71,7 @@ install_dependencies() {
   command -v jq >/dev/null || missing+=(jq)
   if ((${#missing[@]})); then
     info "Installing ${missing[*]}"
-    apt-get update -qq
+    apt-get update -qq || warn "apt-get update failed for some repositories, installing from the ones that answered"
     DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "${missing[@]}" >/dev/null
   fi
 }
@@ -121,7 +122,7 @@ pve_json() {
 
 ensure_user() {
   if ! pve_json user list | jq -e --arg id "$pve_user" '.[] | select(.userid == $id)' >/dev/null; then
-    pveum user add "$pve_user" --comment "Monitee agent"
+    pveum user add "$pve_user" --comment "$user_comment"
     ok "Created the Proxmox VE user ${pve_user}"
   fi
   pveum acl modify / --users "$pve_user" --roles PVEAuditor
@@ -352,18 +353,30 @@ reset_password_agent() {
   configure
 }
 
+installer_user() {
+  pve_json user list | jq -e --arg id "$pve_user" --arg c "$user_comment" '.[] | select(.userid == $id and .comment == $c)' >/dev/null
+}
+
+remove_token() {
+  pve_json acl list | jq -r --arg t "$token_id" '.[] | select(.ugid == $t) | "\(.path) \(.roleid)"' |
+    while read -r path role; do
+      pveum acl delete "$path" --tokens "$token_id" --roles "$role"
+    done
+  if token_exists; then
+    pveum user token remove "$pve_user" "$token"
+  fi
+}
+
 uninstall_agent() {
   confirm "Remove the Monitee agent, its data and the API token ${token_id} from ${node}?" || exit 0
   systemctl disable -q --now sys-api 2>/dev/null || true
   DEBIAN_FRONTEND=noninteractive apt-get purge -y -qq sysapi >/dev/null
   rm -rf /opt/sys-api
-  if token_exists; then
-    pveum user token remove "$pve_user" "$token"
-  fi
-  if pve_json user list | jq -e --arg id "$pve_user" '.[] | select(.userid == $id)' >/dev/null &&
-    ! pve_json user token list "$pve_user" | jq -e '.[] | select(.tokenid | startswith("agent-"))' >/dev/null; then
+  remove_token
+  if installer_user && ! pve_json user token list "$pve_user" | jq -e 'length > 0' >/dev/null; then
     pveum user delete "$pve_user"
-    if pve_json role list | jq -e --arg r "$power_role" '.[] | select(.roleid == $r)' >/dev/null; then
+    if pve_json role list | jq -e --arg r "$power_role" '.[] | select(.roleid == $r)' >/dev/null &&
+      ! pve_json acl list | jq -e --arg r "$power_role" '.[] | select(.roleid == $r)' >/dev/null; then
       pveum role delete "$power_role"
     fi
   fi
