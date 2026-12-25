@@ -36,6 +36,9 @@ jobs:
         run: |
           agent/src/test/mac/service-test.sh dash
           agent/src/test/mac/service-test.sh bash
+      - name: Run Windows service control tests
+        shell: pwsh
+        run: agent/src/test/win/service-control-test.ps1
       - name: Store test report
         if: always()
         uses: actions/upload-artifact@v4
@@ -315,6 +318,9 @@ jobs:
       - name: Smoke test the launcher on the native runtime
         shell: pwsh
         run: ./.github/smoke-test-windows-launcher.ps1
+      - name: Install, upgrade and uninstall with the installer
+        shell: pwsh
+        run: ./.github/test-windows-installer.ps1
       - name: Store setup.exe artifact
         uses: actions/upload-artifact@v4
         with:
