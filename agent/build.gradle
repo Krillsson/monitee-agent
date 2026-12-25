@@ -395,7 +395,7 @@ task packageDeb(type: Deb) {
     }
 }
 
-task packageWindowsInstaller(type: io.github.fvarrui.javapackager.gradle.PackageTask, dependsOn: [shadowJar, launcherScripts, windowsNativeDirectory]) {
+task packageWindowsInstaller(type: io.github.fvarrui.javapackager.gradle.PackageTask, dependsOn: [shadowJar, launcherScripts, windowsNativeDirectory, ':desktop:createDistributable']) {
     displayName = "sys-API"
     organizationName = "Krillsson"
     mainClass = 'com.krillsson.sysapi.SysAPIApplicationKt'
@@ -415,9 +415,11 @@ task packageWindowsInstaller(type: io.github.fvarrui.javapackager.gradle.Package
             file("$projectDir/src/win/config/sys-API-servicew.xml"),
             layout.buildDirectory.file("launcher/sysapi-launcher.ps1").get().asFile,
             file("$projectDir/src/win/scripts/install-service.bat"),
+            file("$projectDir/src/win/scripts/grant-service-control.ps1"),
             file("$projectDir/src/win/scripts/start-service.bat"),
             file("$projectDir/src/win/scripts/stop-service.bat"),
-            file("$projectDir/src/win/scripts/uninstall-service.bat")
+            file("$projectDir/src/win/scripts/uninstall-service.bat"),
+            rootProject.file("desktop/build/compose/binaries/main/app/monitee-desktop")
     ] + (nativeDir ? [layout.buildDirectory.dir("win-native/native").get().asFile] : [])
     winConfig {
         headerType = "console"
