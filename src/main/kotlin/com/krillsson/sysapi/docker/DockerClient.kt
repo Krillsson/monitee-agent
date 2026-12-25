@@ -3,7 +3,9 @@ package com.krillsson.sysapi.docker
 import com.fasterxml.jackson.databind.DeserializationFeature
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.databind.SerializationFeature
+import com.fasterxml.jackson.databind.module.SimpleModule
 import com.github.dockerjava.api.async.ResultCallback
+import com.github.dockerjava.api.model.Capability
 import com.github.dockerjava.api.model.Frame
 import com.github.dockerjava.api.model.Statistics
 import com.github.dockerjava.core.DefaultDockerClientConfig
@@ -57,6 +59,7 @@ class DockerClient(
     private val dockerObjectMapper: ObjectMapper = applicationObjectMapper.copy()
         .configure(DeserializationFeature.READ_UNKNOWN_ENUM_VALUES_AS_NULL, true)
         .disable(SerializationFeature.FAIL_ON_EMPTY_BEANS)
+        .registerModule(SimpleModule().addDeserializer(Capability::class.java, CapabilityDeserializer()))
 
     private val config: DockerClientConfig = object : DockerClientConfigDelegate(
         defaultConfig

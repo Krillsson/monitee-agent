@@ -12,6 +12,7 @@
 - Fix: upgrading the .deb keeps your changes to `configuration.yml` and `application.properties`.
 - Fix: asking for a disk, filesystem or GPU that doesn't exist answers null instead of failing.
 - Feature: `scripts/proxmox/monitee-agent.sh` installs the agent on a Proxmox VE host with its own read-only API token and a generated password. Docs [docs/proxmox.md](docs/proxmox.md)
+- Fix: updating a container that adds capabilities keeps them instead of failing with `unknown capability: "CAP_"`.
 
 ### 0.52.0
 
