@@ -39,14 +39,18 @@ fun InternetProtocol.asPortProtocol() = when (this) {
     InternetProtocol.SCTP -> PortProtocol.SCTP
 }
 
-fun com.github.dockerjava.api.model.Container.asContainer(config: Config, health: Health?): Container {
+fun com.github.dockerjava.api.model.Container.asContainer(
+    config: Config,
+    health: Health?,
+    createdFromImage: String?
+): Container {
     return Container(
         command.orNotApplicable(),
         created ?: 0L,
         hostConfig?.asHostConfig() ?: HostConfig("N/A"),
         config,
         id,
-        image.orNotApplicable(),
+        imageReference(createdFromImage).orNotApplicable(),
         imageId.orNotApplicable(),
         labels.orEmpty(),
         mounts.asMounts(),
@@ -59,6 +63,13 @@ fun com.github.dockerjava.api.model.Container.asContainer(config: Config, health
         health,
         status.orNotApplicable()
     )
+}
+
+private fun com.github.dockerjava.api.model.Container.imageReference(createdFromImage: String?): String? {
+    return when {
+        image == imageId && createdFromImage != null -> createdFromImage
+        else -> image
+    }
 }
 
 fun Array<ContainerPort>.asPorts(): List<PortBinding> {
