@@ -10,7 +10,7 @@ $failures = 0
 
 $defaultDacl = 'D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWLOCRRC;;;IU)(A;;CCLCSWLOCRRC;;;SU)'
 $defaultSacl = 'S:(AU;FA;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;WD)'
-$ace = '(A;;RPWPLCLOCRRC;;;IU)'
+$ace = '(A;;LCRPWPLOCRRC;;;IU)'
 
 function sc.exe {
     $global:scCalls += , ($args -join ' ')
