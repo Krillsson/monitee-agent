@@ -19,11 +19,11 @@ function Check([string] $Step, [string] $Description, [bool] $Condition) {
     }
 }
 
-function Install([string] $Components) {
-    $log = Join-Path $PWD "setup-$Components.log"
+function Install([string] $Type) {
+    $log = Join-Path $PWD "setup-$Type.log"
     # Start-Process -Wait would also wait for the tray app the installer starts
     $process = Start-Process $setup -PassThru -ArgumentList `
-        '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/TASKS=service', "/COMPONENTS=$Components", "/LOG=$log"
+        '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/TASKS=service', "/TYPE=$Type", "/LOG=$log"
     $process.WaitForExit()
     $process.ExitCode
 }
@@ -34,7 +34,7 @@ function TrayAutostart { (Get-ItemProperty $runKey -ErrorAction SilentlyContinue
 
 Write-Output "Installer: $setup"
 
-$status = Install 'agent,tray'
+$status = Install 'full'
 $step = 'full install'
 Check $step "exits 0, got $status" ($status -eq 0)
 Check $step 'installs the service' ($null -ne (Service))
