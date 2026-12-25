@@ -105,3 +105,4 @@ if ($failures -gt 0) {
     exit 1
 }
 Write-Output 'All Windows service control checks passed'
+exit 0
