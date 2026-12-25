@@ -130,7 +130,7 @@ class DockerClient(
                 val volumes = if (inspection.volumes == null) emptyList() else inspection.volumes.asVolumeBindings()
                 val config = inspection.config.asConfig(volumes)
                 val health = inspection.state.health?.asHealth()
-                container.asContainer(config, health)
+                container.asContainer(config, health, inspection.config?.image)
             }
         }
         LOGGER.debug(
