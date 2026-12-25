@@ -3,6 +3,7 @@ package com.krillsson.sysapi.localapi
 import com.krillsson.sysapi.BuildConfig
 import com.krillsson.sysapi.pairing.PairingPayloadFactory
 import com.krillsson.sysapi.serverid.ServerIdService
+import com.krillsson.sysapi.updatechecker.UpdateChecker
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
@@ -14,7 +15,8 @@ data class LifecycleResponse(
     val serverId: String,
     val state: String,
     val since: String,
-    val events: List<LifecycleEventResponse>
+    val events: List<LifecycleEventResponse>,
+    val availableUpdate: String?
 )
 
 data class PairingResponse(val uri: String?)
@@ -24,7 +26,8 @@ data class PairingResponse(val uri: String?)
 class LocalApiController(
     private val lifecycle: AgentLifecycle,
     private val serverIdService: ServerIdService,
-    private val pairingPayloadFactory: PairingPayloadFactory
+    private val pairingPayloadFactory: PairingPayloadFactory,
+    private val updateChecker: UpdateChecker
 ) {
 
     @GetMapping("/lifecycle")
@@ -35,7 +38,8 @@ class LocalApiController(
             serverId = serverIdService.serverId.toString(),
             state = current.state.name,
             since = current.timestamp.toString(),
-            events = lifecycle.events().map { LifecycleEventResponse(it.timestamp.toString(), it.state.name) }
+            events = lifecycle.events().map { LifecycleEventResponse(it.timestamp.toString(), it.state.name) },
+            availableUpdate = updateChecker.availableVersion
         )
     }
 

@@ -40,6 +40,19 @@ class LocalApiClientTest {
     }
 
     @Test
+    fun `reads the release the agent offers`() {
+        // Given
+        server.enqueue(MockResponse().setBody(lifecycleJson.dropLast(1) + ""","availableUpdate":"0.53.0"}"""))
+        val client = LocalApiClient(listOf(server.url("").toString().trimEnd('/')))
+
+        // When
+        val probe = client.lifecycle()
+
+        // Then
+        (probe as AgentProbe.Reported).lifecycle.availableUpdate shouldBe "0.53.0"
+    }
+
+    @Test
     fun `tries the next address when the first one does not answer`() {
         // Given
         server.enqueue(MockResponse().setBody(lifecycleJson))
