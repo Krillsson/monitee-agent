@@ -4,6 +4,7 @@ import com.krillsson.sysapi.BuildConfig
 import com.krillsson.sysapi.pairing.PairingPayload
 import com.krillsson.sysapi.pairing.PairingPayloadFactory
 import com.krillsson.sysapi.serverid.ServerIdService
+import com.krillsson.sysapi.updatechecker.UpdateChecker
 import com.krillsson.sysapi.workload.TestClock
 import io.kotest.matchers.shouldBe
 import io.mockk.every
@@ -30,7 +31,8 @@ class LocalApiControllerTest {
         password = "secret"
     )
     private val payloadFactory: PairingPayloadFactory = mockk { every { create() } returns payload }
-    private val controller = LocalApiController(lifecycle, serverIdService, payloadFactory)
+    private val updateChecker: UpdateChecker = mockk { every { availableVersion } returns null }
+    private val controller = LocalApiController(lifecycle, serverIdService, payloadFactory, updateChecker)
 
     @Test
     fun `serves the state the desktop app reads`() {
@@ -43,7 +45,19 @@ class LocalApiControllerTest {
 
         // Then
         json shouldBe """{"version":"${BuildConfig.APP_VERSION}","serverId":"4f1c2a9e-7b3d-4e8a-9c61-0d2f5b7a8e13","state":"RUNNING","since":"2026-12-24T10:00:09Z",""" +
-            """"events":[{"timestamp":"2026-12-24T10:00:00Z","state":"STARTING"},{"timestamp":"2026-12-24T10:00:09Z","state":"RUNNING"}]}"""
+            """"events":[{"timestamp":"2026-12-24T10:00:00Z","state":"STARTING"},{"timestamp":"2026-12-24T10:00:09Z","state":"RUNNING"}],"availableUpdate":null}"""
+    }
+
+    @Test
+    fun `serves the release the update check found`() {
+        // Given
+        every { updateChecker.availableVersion } returns "0.53.0"
+
+        // When
+        val response = controller.lifecycle()
+
+        // Then
+        response.availableUpdate shouldBe "0.53.0"
     }
 
     @Test

@@ -23,6 +23,12 @@ class UpdateChecker(
 ) {
     private val logger by logger()
 
+    @Volatile
+    private var newerRelease: String? = null
+
+    val availableVersion: String?
+        get() = newerRelease
+
     @Scheduled(fixedRate = 30, timeUnit = TimeUnit.MINUTES, scheduler = Threads.IO_SCHEDULER)
     fun run() {
         if (config.updateCheck.enabled) {
@@ -30,6 +36,7 @@ class UpdateChecker(
             getLatestRelease()?.let { release ->
                 val remoteVersion = Version(release.tag_name)
                 val currentVersion = Version(BuildConfig.APP_VERSION)
+                newerRelease = release.tag_name.takeIf { remoteVersion > currentVersion }
                 when {
                     remoteVersion > currentVersion -> createEventForRelease(release, currentVersion, remoteVersion)
                     remoteVersion <= currentVersion -> removeOutdatedEvents()
