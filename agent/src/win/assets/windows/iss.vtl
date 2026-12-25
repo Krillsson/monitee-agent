@@ -7,6 +7,9 @@
 \#define MyAppIcon "${info.iconFile.absolutePath}"
 \#define ServiceName "sys-api"
 \#define ServiceWrapper "sys-API-servicew.exe"
+\#define TrayName "Monitee Agent"
+\#define TrayFolder "monitee-desktop"
+\#define TrayExeName "monitee-desktop.exe"
 
 [Setup]
 AppId={{{#MyAppName}}}
@@ -21,7 +24,7 @@ DefaultDirName={autopf}\{#MyAppFolder}
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
-CloseApplicationsFilter={#MyAppExeName},{#ServiceWrapper}
+CloseApplicationsFilter={#MyAppExeName},{#ServiceWrapper},{#TrayExeName}
 #if ($info.licenseFile)
 LicenseFile=${info.licenseFile.absolutePath}
 #end
@@ -37,21 +40,38 @@ ArchitecturesAllowed=x64compatible
 Name: "${language.key}"; MessagesFile: "${language.value}"
 #end
 
+[Types]
+Name: "full"; Description: "Agent and tray app"
+Name: "agent"; Description: "Agent only"
+
+[Components]
+Name: "agent"; Description: "Agent, runs as a Windows service"; Types: full agent; Flags: fixed
+Name: "tray"; Description: "Tray app that shows whether the agent is running and starts and stops it"; Types: full
+
 [Tasks]
 Name: "service"; Description: "Install and start {#MyAppName} as a Windows service"; Check: not ServiceExists
 
 [InstallDelete]
 Type: filesandordirs; Name: "{app}\jre"
+Type: filesandordirs; Name: "{app}\{#TrayFolder}"
+Type: files; Name: "{autoprograms}\{#TrayName}.lnk"; Components: not tray
 
 [Files]
-Source: "${info.appFolder}\*"; DestDir: "{app}"; Excludes: "\config\*"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "${info.appFolder}\*"; DestDir: "{app}"; Excludes: "\config\*,\{#TrayFolder}\*"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "${info.appFolder}\config\*"; DestDir: "{app}\config"; Flags: onlyifdoesntexist
+Source: "${info.appFolder}\{#TrayFolder}\*"; DestDir: "{app}\{#TrayFolder}"; Components: tray; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\{#MyAppExeName}"
+Name: "{autoprograms}\{#TrayName}"; Filename: "{app}\{#TrayFolder}\{#TrayExeName}"; Components: tray
+
+[Registry]
+Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{#TrayName}"; ValueData: """{app}\{#TrayFolder}\{#TrayExeName}"""; Components: tray; Flags: uninsdeletevalue
+Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "{#TrayName}"; Components: not tray; Flags: deletevalue
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent runascurrentuser; Check: not ServiceWillRun
+Filename: "{app}\{#TrayFolder}\{#TrayExeName}"; Description: "Start the tray app"; Flags: nowait postinstall; Components: tray
 
 [Code]
 const
@@ -169,6 +189,22 @@ begin
     Log(Format('{#ServiceWrapper} %s failed with exit code %d', [Command, ResultCode]));
 end;
 
+procedure StopTrayApp();
+var
+  ResultCode: Integer;
+begin
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /T /IM {#TrayExeName}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+end;
+
+procedure GrantServiceControl();
+var
+  ResultCode: Integer;
+begin
+  Log('Letting users start and stop {#ServiceName}');
+  if not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'), '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\grant-service-control.ps1') + '"', ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, ResultCode) or (ResultCode <> 0) then
+    Log(Format('grant-service-control.ps1 failed with exit code %d', [ResultCode]));
+end;
+
 function ServiceWillRun(): Boolean;
 begin
   Result := ServiceWasRunning or WizardIsTaskSelected('service');
@@ -179,6 +215,7 @@ begin
   Result := '';
   ServiceWasInstalled := ServiceExists();
   ServiceWasRunning := ServiceIsRunning();
+  StopTrayApp();
   if not StopService() then
     Result := 'The {#ServiceName} service could not be stopped. Stop it from Services and run Setup again.';
 end;
@@ -195,6 +232,8 @@ begin
       Exit;
     end;
   end;
+  if ServiceExists() then
+    GrantServiceControl();
   if ServiceWillRun() and not RunServiceWrapper('start') then
     SuppressibleMsgBox('The {#ServiceName} service could not be started. Check the log files in ' + ExpandConstant('{app}') + '.', mbError, MB_OK, IDOK);
 end;
@@ -203,6 +242,7 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep <> usUninstall then
     Exit;
+  StopTrayApp();
   if ServiceExists() then
   begin
     StopService();
