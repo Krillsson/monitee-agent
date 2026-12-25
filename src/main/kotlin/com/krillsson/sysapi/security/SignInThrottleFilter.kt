@@ -5,9 +5,13 @@ import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
+import org.springframework.security.authentication.AuthenticationTrustResolverImpl
+import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.web.filter.OncePerRequestFilter
 
 class SignInThrottleFilter(private val throttle: SignInThrottle) : OncePerRequestFilter() {
+
+    private val trustResolver = AuthenticationTrustResolverImpl()
 
     override fun doFilterInternal(request: HttpServletRequest, response: HttpServletResponse, filterChain: FilterChain) {
         val address = request.remoteAddr
@@ -28,9 +32,9 @@ class SignInThrottleFilter(private val throttle: SignInThrottle) : OncePerReques
     }
 
     private fun record(address: String, response: HttpServletResponse) {
-        when (response.status) {
-            HttpStatus.UNAUTHORIZED.value() -> throttle.failed(address)
-            else -> throttle.succeeded(address)
+        when {
+            response.status == HttpStatus.UNAUTHORIZED.value() -> throttle.failed(address)
+            trustResolver.isAuthenticated(SecurityContextHolder.getContext().authentication) -> throttle.succeeded(address)
         }
     }
 }
