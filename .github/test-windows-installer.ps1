@@ -6,7 +6,7 @@
 param([string] $BuildDir = 'agent/build')
 
 $setup = (Get-ChildItem $BuildDir -Filter '*.exe' | Select-Object -First 1).FullName
-$app = Join-Path $env:ProgramFiles 'sys-API'
+$app = Join-Path $env:ProgramFiles 'sysapi'
 $trayExe = Join-Path $app 'monitee-desktop\monitee-desktop.exe'
 $runKey = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run'
 $ace = '(A;;RPWPLCLOCRRC;;;IU)'
