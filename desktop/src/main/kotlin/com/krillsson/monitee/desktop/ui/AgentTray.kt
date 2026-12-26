@@ -24,8 +24,8 @@ fun AgentTray(
     val actions = status.service.actions()
     val ink = trayInk(isMenuBarInDarkMode())
     Tray(
-        iconContent = { TrayGlyph(ink, status.display.color(), Modifier.fillMaxSize()) },
-        tooltip = "Monitee agent: ${status.display.label}",
+        iconContent = { TrayGlyph(ink, status.display.color(), updateAvailable = offeredUpdate != null, modifier = Modifier.fillMaxSize()) },
+        tooltip = trayTooltip(status, offeredUpdate),
         primaryAction = onOpen
     ) {
         Item(label = "Agent: ${status.display.label}", isEnabled = false)
@@ -41,4 +41,9 @@ fun AgentTray(
         Item(label = "Open Monitee Agent") { onOpen() }
         Item(label = "Quit") { onQuit() }
     }
+}
+
+fun trayTooltip(status: AgentStatus, offeredUpdate: ReleaseVersion?): String = when (offeredUpdate) {
+    null -> "Monitee agent: ${status.display.label}"
+    else -> "Monitee agent: ${status.display.label}, update to $offeredUpdate available"
 }

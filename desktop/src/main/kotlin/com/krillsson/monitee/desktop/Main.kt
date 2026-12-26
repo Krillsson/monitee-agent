@@ -16,10 +16,13 @@ import com.krillsson.monitee.desktop.status.StatusPoller
 import com.krillsson.monitee.desktop.ui.AgentTray
 import com.krillsson.monitee.desktop.ui.StatusWindow
 import com.krillsson.monitee.desktop.update.Browser
+import com.krillsson.monitee.desktop.update.DesktopUpdateNotifications
 import com.krillsson.monitee.desktop.update.DetachedProcessStarter
 import com.krillsson.monitee.desktop.update.GithubReleases
 import com.krillsson.monitee.desktop.update.Installation
+import com.krillsson.monitee.desktop.update.PreferencesNotifiedVersionStore
 import com.krillsson.monitee.desktop.update.ReleaseVersion
+import com.krillsson.monitee.desktop.update.UpdateNotifier
 import com.krillsson.monitee.desktop.update.UpdateOutcome
 import com.krillsson.monitee.desktop.update.UpdateProgress
 import com.krillsson.monitee.desktop.update.Updater
@@ -70,10 +73,10 @@ fun main() {
             }
         }
 
-        val install: () -> Unit = {
-            update?.let { version ->
+        val install: (ReleaseVersion) -> Unit = { version ->
+            if (updateProgress != UpdateProgress.Working) {
+                updateProgress = UpdateProgress.Working
                 scope.launch {
-                    updateProgress = UpdateProgress.Working
                     val outcome = withContext(Dispatchers.IO) { updater.update(version) }
                     updateProgress = when (outcome) {
                         is UpdateOutcome.Failed -> UpdateProgress.Failed(outcome.message)
@@ -87,14 +90,29 @@ fun main() {
             }
         }
 
+        val openWindow: () -> Unit = { windowOpen = true; poller.refreshNow() }
+        val notifier = remember {
+            UpdateNotifier(
+                PreferencesNotifiedVersionStore(),
+                DesktopUpdateNotifications(
+                    onOpen = { scope.launch { openWindow() } },
+                    onUpdate = { version -> scope.launch { install(version) } }
+                )
+            )
+        }
+
+        LaunchedEffect(update) {
+            withContext(Dispatchers.IO) { notifier.onOffered(update) }
+        }
+
         if (trayAvailable) {
             AgentTray(
                 status,
-                onOpen = { windowOpen = true; poller.refreshNow() },
+                onOpen = openWindow,
                 onAction = perform,
                 offeredUpdate = update,
                 updateProgress = updateProgress,
-                onUpdate = install,
+                onUpdate = { update?.let(install) },
                 onQuit = ::exitApplication
             )
         }
@@ -106,7 +124,7 @@ fun main() {
                 onAction = perform,
                 offeredUpdate = update,
                 updateProgress = updateProgress,
-                onUpdate = install,
+                onUpdate = { update?.let(install) },
                 onClose = { if (trayAvailable) windowOpen = false else exitApplication() }
             )
         }
