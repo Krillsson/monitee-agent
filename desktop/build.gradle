@@ -21,6 +21,7 @@ dependencies {
     implementation compose.desktop.currentOs
     implementation compose.material3
     implementation 'dev.nucleusframework:nucleus.tray:3.0.9'
+    implementation 'dev.nucleusframework:nucleus.notification-common:3.0.9'
     implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0'
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     implementation 'io.nayuki:qrcodegen:1.8.0'
@@ -48,6 +49,13 @@ tasks.named('test') {
     useJUnitPlatform()
 }
 
+tasks.named('processResources') {
+    inputs.property('version', project.version.toString())
+    filesMatching('version.properties') {
+        expand(version: project.version.toString())
+    }
+}
+
 compose.desktop {
     application {
         mainClass = 'com.krillsson.monitee.desktop.MainKt'
@@ -64,6 +72,7 @@ compose.desktop {
             }
             macOS {
                 iconFile = file('icons/monitee-desktop.icns')
+                bundleID = 'com.krillsson.monitee.desktop'
                 // macOS refuses a bundle version that starts with 0
                 packageVersion = project.version.toString().replaceFirst(/^0\./, '1.')
             }

@@ -15,6 +15,18 @@ import com.krillsson.monitee.desktop.service.ServiceController
 import com.krillsson.monitee.desktop.status.StatusPoller
 import com.krillsson.monitee.desktop.ui.AgentTray
 import com.krillsson.monitee.desktop.ui.StatusWindow
+import com.krillsson.monitee.desktop.update.Browser
+import com.krillsson.monitee.desktop.update.DesktopUpdateNotifications
+import com.krillsson.monitee.desktop.update.DetachedProcessStarter
+import com.krillsson.monitee.desktop.update.GithubReleases
+import com.krillsson.monitee.desktop.update.Installation
+import com.krillsson.monitee.desktop.update.PreferencesNotifiedVersionStore
+import com.krillsson.monitee.desktop.update.ReleaseVersion
+import com.krillsson.monitee.desktop.update.UpdateNotifier
+import com.krillsson.monitee.desktop.update.UpdateOutcome
+import com.krillsson.monitee.desktop.update.UpdateProgress
+import com.krillsson.monitee.desktop.update.Updater
+import com.krillsson.monitee.desktop.update.offeredUpdate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -22,19 +34,33 @@ import java.time.Duration
 
 private val POLL_WHILE_OPEN = Duration.ofSeconds(2)
 private val POLL_IN_TRAY = Duration.ofSeconds(10)
+private const val INSTALL_TIMEOUT_SECONDS = 30L * 60
 
 fun main() {
     val runner = ProcessCommandRunner()
     val controller = ServiceController.forCurrentOs(runner)
     val client = LocalApiClient()
     val poller = StatusPoller(controller, client)
-    val trayAvailable = TrayAvailability.check(runner, System.getProperty("os.name"))
+    val osName = System.getProperty("os.name")
+    val trayAvailable = TrayAvailability.check(runner, osName)
+    val appPath: String? = System.getProperty("jpackage.app-path")
+    val starter = DetachedProcessStarter()
+    val updater = Updater(
+        installation = Installation.detect(osName, System.getProperty("os.arch"), appPath, runner),
+        releases = GithubReleases(),
+        runner = ProcessCommandRunner(INSTALL_TIMEOUT_SECONDS),
+        starter = starter,
+        browser = Browser(osName)
+    )
+    val currentVersion = ReleaseVersion.ofThisApp()
 
     application {
         var windowOpen by remember { mutableStateOf(!trayAvailable) }
         var actionError by remember { mutableStateOf<String?>(null) }
+        var updateProgress by remember { mutableStateOf<UpdateProgress>(UpdateProgress.Idle) }
         val status by poller.status.collectAsState()
         val scope = rememberCoroutineScope()
+        val update = offeredUpdate(status.lifecycle?.availableUpdate, currentVersion)
 
         LaunchedEffect(Unit) {
             poller.run { if (windowOpen) POLL_WHILE_OPEN else POLL_IN_TRAY }
@@ -47,8 +73,48 @@ fun main() {
             }
         }
 
+        val install: (ReleaseVersion) -> Unit = { version ->
+            if (updateProgress != UpdateProgress.Working) {
+                updateProgress = UpdateProgress.Working
+                scope.launch {
+                    val outcome = withContext(Dispatchers.IO) { updater.update(version) }
+                    updateProgress = when (outcome) {
+                        is UpdateOutcome.Failed -> UpdateProgress.Failed(outcome.message)
+                        else -> UpdateProgress.Idle
+                    }
+                    if (outcome == UpdateOutcome.Installed) {
+                        appPath?.let { starter.start(listOf(it)) }
+                        exitApplication()
+                    }
+                }
+            }
+        }
+
+        val openWindow: () -> Unit = { windowOpen = true; poller.refreshNow() }
+        val notifier = remember {
+            UpdateNotifier(
+                PreferencesNotifiedVersionStore(),
+                DesktopUpdateNotifications(
+                    onOpen = { scope.launch { openWindow() } },
+                    onUpdate = { version -> scope.launch { install(version) } }
+                )
+            )
+        }
+
+        LaunchedEffect(update) {
+            withContext(Dispatchers.IO) { notifier.onOffered(update) }
+        }
+
         if (trayAvailable) {
-            AgentTray(status, onOpen = { windowOpen = true; poller.refreshNow() }, onAction = perform, onQuit = ::exitApplication)
+            AgentTray(
+                status,
+                onOpen = openWindow,
+                onAction = perform,
+                offeredUpdate = update,
+                updateProgress = updateProgress,
+                onUpdate = { update?.let(install) },
+                onQuit = ::exitApplication
+            )
         }
         if (windowOpen) {
             StatusWindow(
@@ -56,6 +122,9 @@ fun main() {
                 actionError = actionError,
                 client = client,
                 onAction = perform,
+                offeredUpdate = update,
+                updateProgress = updateProgress,
+                onUpdate = { update?.let(install) },
                 onClose = { if (trayAvailable) windowOpen = false else exitApplication() }
             )
         }

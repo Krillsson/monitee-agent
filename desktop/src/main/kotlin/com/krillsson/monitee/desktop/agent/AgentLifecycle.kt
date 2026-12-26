@@ -11,7 +11,8 @@ data class AgentLifecycle(
     val serverId: String,
     val state: String,
     val since: String,
-    val events: List<LifecycleEvent> = emptyList()
+    val events: List<LifecycleEvent> = emptyList(),
+    val availableUpdate: String? = null
 ) {
     val isRunning: Boolean
         get() = state == "RUNNING"
