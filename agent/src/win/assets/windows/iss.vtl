@@ -63,7 +63,7 @@ Source: "${info.appFolder}\{#TrayFolder}\*"; DestDir: "{app}\{#TrayFolder}"; Com
 
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\{#MyAppExeName}"
-Name: "{autoprograms}\{#TrayName}"; Filename: "{app}\{#TrayFolder}\{#TrayExeName}"; Components: tray
+Name: "{autoprograms}\{#TrayName}"; Filename: "{app}\{#TrayFolder}\{#TrayExeName}"; AppUserModelID: "Krillsson.MoniteeAgent"; Components: tray
 
 [Registry]
 Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{#TrayName}"; ValueData: """{app}\{#TrayFolder}\{#TrayExeName}"""; Components: tray; Flags: uninsdeletevalue

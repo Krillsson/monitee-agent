@@ -19,11 +19,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 private const val GRID = 32f
 private val PIN_OFFSETS = listOf(9.4f, 14.8f, 20.2f)
 private val BADGE_CENTER = Offset(25f, 25f)
+private val UPDATE_CENTER = Offset(27.4f, 4.6f)
+val UPDATE_DOT = Color(0xFF1E88E5)
 
 fun trayInk(darkMenuBar: Boolean): Color = if (darkMenuBar) Color.White else Color.Black
 
 @Composable
-fun TrayGlyph(ink: Color, badge: Color, modifier: Modifier = Modifier) {
+fun TrayGlyph(ink: Color, badge: Color, updateAvailable: Boolean, modifier: Modifier = Modifier) {
     Canvas(modifier.graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)) {
         val unit = size.minDimension / GRID
         drawRoundRect(ink, Offset(7.2f, 7.2f) * unit, Size(17.6f, 17.6f) * unit, CornerRadius(3f * unit))
@@ -31,6 +33,10 @@ fun TrayGlyph(ink: Color, badge: Color, modifier: Modifier = Modifier) {
         drawPath(pulse(unit), Color.Black, style = Stroke(2.3f * unit, cap = StrokeCap.Round, join = StrokeJoin.Round), blendMode = BlendMode.Clear)
         drawCircle(Color.Black, 8.2f * unit, BADGE_CENTER * unit, blendMode = BlendMode.Clear)
         drawCircle(badge, 6f * unit, BADGE_CENTER * unit)
+        if (updateAvailable) {
+            drawCircle(Color.Black, 5f * unit, UPDATE_CENTER * unit, blendMode = BlendMode.Clear)
+            drawCircle(UPDATE_DOT, 3.6f * unit, UPDATE_CENTER * unit)
+        }
     }
 }
 
