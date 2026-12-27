@@ -50,6 +50,28 @@ tasks.named('test') {
     useJUnitPlatform()
 }
 
+sourceSets {
+    preview {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+configurations {
+    previewImplementation.extendsFrom implementation
+}
+
+tasks.register('renderPreviews', JavaExec) {
+    description = 'Renders the status window and tray icon in every state to PNGs in build/previews'
+    classpath = sourceSets.preview.runtimeClasspath
+    mainClass = 'com.krillsson.monitee.desktop.preview.RenderPreviewsKt'
+    def output = layout.buildDirectory.dir('previews')
+    outputs.dir(output)
+    outputs.upToDateWhen { false }
+    argumentProviders.add({ [output.get().asFile.absolutePath] } as CommandLineArgumentProvider)
+    systemProperty 'java.awt.headless', 'true'
+}
+
 tasks.named('processResources') {
     inputs.property('version', project.version.toString())
     filesMatching('version.properties') {
