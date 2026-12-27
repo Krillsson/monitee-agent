@@ -57,6 +57,7 @@ fun main() {
     application {
         var windowOpen by remember { mutableStateOf(!trayAvailable) }
         var actionError by remember { mutableStateOf<String?>(null) }
+        var pendingAction by remember { mutableStateOf<ServiceAction?>(null) }
         var updateProgress by remember { mutableStateOf<UpdateProgress>(UpdateProgress.Idle) }
         val status by poller.status.collectAsState()
         val scope = rememberCoroutineScope()
@@ -67,9 +68,13 @@ fun main() {
         }
 
         val perform: (ServiceAction) -> Unit = { action ->
-            scope.launch {
-                actionError = withContext(Dispatchers.IO) { action.perform(controller) }
-                poller.refreshNow()
+            if (pendingAction == null) {
+                pendingAction = action
+                scope.launch {
+                    actionError = withContext(Dispatchers.IO) { action.perform(controller) }
+                    pendingAction = null
+                    poller.refreshNow()
+                }
             }
         }
 
@@ -119,10 +124,12 @@ fun main() {
         if (windowOpen) {
             StatusWindow(
                 status = status,
+                pendingAction = pendingAction,
                 actionError = actionError,
                 client = client,
                 onAction = perform,
                 offeredUpdate = update,
+                currentVersion = currentVersion,
                 updateProgress = updateProgress,
                 onUpdate = { update?.let(install) },
                 onClose = { if (trayAvailable) windowOpen = false else exitApplication() }
