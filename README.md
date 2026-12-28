@@ -1,58 +1,55 @@
-![header](header_2.png)
-[![Docker hub](https://badgen.net/badge/icon/docker?icon=docker&label)](https://hub.docker.com/r/krillsson/sys-api)
+![Monitee agent for Linux, Windows, Docker, Raspberry Pi, Unraid, TrueNAS, Proxmox and Home Assistant, shown with the Monitee app on iPhone and Android](docs/images/agent-header.png)
 
-# [monitee.app](https://monitee.app/) 
-<a href="https://play.google.com/store/apps/details?id=com.krillsson.monitee"><img src="https://play.google.com/intl/en_us/badges/images/generic/en_badge_web_generic.png" alt="Get it on Play Store" height="80"></a>
+# Monitee agent
 
-Monitor your servers from your phone. This is the agent you install on the server.
+Monitor your servers from your phone — alerts that reach you with the app closed, a year of history, and a daily briefing.
 
-Monitee agent provide a [GraphQL API](https://graphql.org/) to your computers hardware.
+There is no account and no cloud: your metrics stay on your network. The agent runs on the server, the Monitee app on your phone.
 
-It publishes and monitors values from [OSHI](https://github.com/oshi/oshi) with the help of [Spring](https://spring.io/). On Windows, CPU temperature, fan and voltage come from a running [OpenHardwareMonitor](https://github.com/openhardwaremonitor/openhardwaremonitor) or [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) 0.9.4.
+<p>
+  <a href="https://play.google.com/store/apps/details?id=com.krillsson.monitee"><img src="https://play.google.com/intl/en_us/badges/images/generic/en_badge_web_generic.png" alt="Get it on Google Play" height="80" align="middle"></a>
+  <a href="https://apps.apple.com/us/app/monitee-server-monitor/id6816927291"><img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us" alt="Download on the App Store" width="162" height="54" align="middle"></a>
+</p>
 
-## What can it do?
+[monitee.app](https://monitee.app/) · [Docker Hub](https://hub.docker.com/r/krillsson/sys-api)
 
-Query for:
-- CPU usage & info
-- Memory usage
-- List running processes
-- List all network interfaces
-- Show info from sensors and fans
-- Motherboard information
-- Manage docker containers
-- List Proxmox VE nodes, VMs and containers ([setup](docs/proxmox.md))
-- List Unraid VMs ([setup](docs/unraid.md#vms))
-- Manage systemd services
-- Manage windows services
-- Read logs from files, systemd journal and Windows events 
-- Browse and manage files in configured directories
+<p>
+  <img src="docs/images/app-fleet.png" alt="Fleet overview with servers, VMs and ongoing events" width="200">
+  <img src="docs/images/app-server-overview.png" alt="Server overview" width="200">
+  <img src="docs/images/app-docker.png" alt="Docker containers" width="200">
+  <img src="docs/images/app-monitors.png" alt="Monitors with alert thresholds" width="200">
+</p>
 
-### Monitoring
+Runs on the machines a homelab is made of: Ubuntu and Debian servers, a Raspberry Pi, Unraid, TrueNAS Scale, a Proxmox VE host, Home Assistant, Docker anywhere, and Windows.
 
-Currently, you can monitor
+## What it does
 
-- CPU load
-- CPU temperature
-- Memory usage
-- Network up
-- Network upload/download rate
-- Drive space
-- Drive read/write rate
-- Process ID CPU or Memory
-- Docker container in running state
-- Connectivity
-- External IP changed
+### Know when something goes wrong
+- Threshold monitors on CPU load and temperature, memory, drive space and temperature, SMART health, GPU temperature and VRAM, network rates, processes, containers, UPS load and more. Pick a warning and a critical level and how long it has to last.
+- Push alerts through [ntfy](https://ntfy.sh) and webhooks, so they reach you with the app closed. Quiet hours keep the night silent and can still let critical events through.
+- Uptime checks for HTTP, TCP, ping and DNS, with latency history and a warning before a certificate expires.
+- A disk-space forecast that estimates how many days a filesystem has left before it fills up.
+- A notification when your public IP changes or the internet goes down.
 
-### GraphQL
+### See what the hardware is doing
+- CPU, memory, network and disk usage, live and with history kept for up to two years.
+- CPU, drive and GPU temperatures, fans and voltages.
+- SMART health for every drive, and the state of ZFS and mdadm pools and the Unraid array.
+- UPS status, battery, runtime and load in watts through Network UPS Tools.
+- Running processes, the motherboard and the operating system.
 
-GraphQL is available through the `/graphql` endpoint. Checkout the [schema](src/main/resources/). There's also a set of sample queries in the _sample-queries_ directory
+### Manage Docker
+- Start, stop, restart and pause containers, and read their logs.
+- Container image update detection: see which containers are behind their registry, get one alert per container or a daily digest, and update them from the app.
+- Containers grouped by their Compose project.
 
-A web-UI for trying out the GraphQL-API is also available at `<IP>:8080/graphiql`. If you don't want to expose this functionality. It can be disabled via the configuration.
-
-```yaml
-graphQLPlayGround:
-  enabled: false
-```
+### Manage the rest of the server
+- systemd services and Windows services: list, start, stop and restart them.
+- Logs from files, the systemd journal and the Windows event log.
+- Pending package updates and security updates, and new Unraid releases and plugin updates.
+- Proxmox VE nodes, VMs and containers ([setup](docs/proxmox.md)), and Unraid VMs ([setup](docs/unraid.md#vms)).
+- A file browser for the directories you choose to share.
+- Everything published over MQTT to Home Assistant, where the server shows up as a device with sensors.
 
 ## Get started
 
@@ -72,7 +69,7 @@ Monitee is two pieces: the app on your phone, and an agent you run on the server
 
 ### 2. Add the server in the app
 
-Install Monitee from Google Play and tap **+**. On your own network it usually finds the server by itself — the agent announces itself over DNS-SD, so there is often nothing to type at all.
+Install Monitee from [Google Play](https://play.google.com/store/apps/details?id=com.krillsson.monitee) or the [App Store](https://apps.apple.com/us/app/monitee-server-monitor/id6816927291) and tap **+**. On your own network it usually finds the server by itself — the agent announces itself over DNS-SD, so there is often nothing to type at all. On an iPhone, allow Monitee to find devices on your local network when iOS asks, or the search comes up empty.
 
 - [Connection guide](docs/connect-app-to-server.md)
 - [SSL troubleshooting](docs/ssl-troubleshooting.md)
@@ -92,7 +89,23 @@ Please note that using properly signed certificates is better. Let's Encrypt is 
 
 For convenience, the certificates are persisted using a java keystore. If you wish to re-generate the certificates, delete the _keystorewww.jks_ file. But note that this will require re-adding the server in Monitee.
 
-## Development
+## For developers
+
+The agent exposes a [GraphQL API](https://graphql.org/) to your computer's hardware, and the app is a client of it.
+
+It publishes and monitors values from [OSHI](https://github.com/oshi/oshi) with the help of [Spring](https://spring.io/). On Windows, CPU temperature, fan and voltage come from a running [OpenHardwareMonitor](https://github.com/openhardwaremonitor/openhardwaremonitor) or [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) 0.9.4.
+
+### GraphQL
+
+GraphQL is available through the `/graphql` endpoint. Checkout the [schema](src/main/resources/graphql). There's also a set of sample queries in the [sample-queries](src/dist/sample-queries) directory
+
+A GraphQL playground for trying out the API is available at `<IP>:8080/graphiql`. If you don't want to expose it, turn it off in _application.properties_:
+
+```properties
+spring.graphql.graphiql.enabled=false
+```
+
+### Development
 Setup
 ```sh
 git clone [this repo] monitee-agent
