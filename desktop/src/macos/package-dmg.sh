@@ -99,6 +99,7 @@ codesign --verify --deep --strict "$app"
 echo "Building $dmg"
 ln -s /Applications "$stage/Applications"
 hdiutil create -volname "$name" -srcfolder "$stage" -ov -format UDZO "$dmg" > /dev/null
+rm -rf "$stage"
 if [ "$identity" != "-" ]; then
     codesign --force --timestamp --sign "$identity" "$dmg"
 fi

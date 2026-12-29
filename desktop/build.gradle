@@ -114,8 +114,7 @@ tasks.register('packageMacDmg', Exec) {
     description = 'Builds Monitee-Agent-<version>.dmg with the tray app and the agent, signed when MACOS_SIGNING_IDENTITY is set'
     dependsOn 'createDistributable', ':sysapi:macAppAgent'
     def output = layout.buildDirectory.dir('dmg')
-    outputs.dir(output)
-    outputs.upToDateWhen { false }
+    doNotTrackState('signing and notarizing has to run every time')
     executable 'bash'
     args file('src/macos/package-dmg.sh'),
             layout.buildDirectory.dir('compose/binaries/main/app/monitee-desktop.app').get().asFile,
