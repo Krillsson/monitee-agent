@@ -4,18 +4,25 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.fasterxml.jackson.databind.MappingIterator
 import com.fasterxml.jackson.databind.ObjectMapper
+import com.krillsson.monitee.process.CommandLookup
+import com.krillsson.monitee.process.CommandResult
+import com.krillsson.monitee.process.CommandRunner
+import com.krillsson.monitee.process.LineStream
 import com.krillsson.sysapi.config.JournalLogsConfiguration
 import com.krillsson.sysapi.systemd.SystemDaemonJournalEntry
 import com.krillsson.sysapi.util.logger
 import com.krillsson.sysapi.util.toOffsetDateTime
 import reactor.core.publisher.Flux
+import java.io.IOException
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 class JournalCtl(
     private val mapper: ObjectMapper,
-    private val journalLogsConfiguration: JournalLogsConfiguration
+    private val journalLogsConfiguration: JournalLogsConfiguration,
+    private val runner: CommandRunner
 ) {
     companion object {
         private val JOURNALD_TIME_FORMAT_PATTERN = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
@@ -36,7 +43,7 @@ class JournalCtl(
             else -> timeFilter("--since", since) + timeFilter("--until", until)
         }
 
-        fun unreadableReason(probe: Bash.Output): String? = when {
+        fun unreadableReason(probe: CommandResult): String? = when {
             probe.stderr.contains("unsupported feature") -> "The journal was written by a newer systemd than this journalctl can read"
             probe.stderr.contains("insufficient permissions") -> "Not allowed to read the journal. Add the agent's user to the systemd-journal group"
             probe.stdout.isBlank() -> "The journal is empty. In Docker, mount /var/log/journal, /run/log/journal and /etc/machine-id"
@@ -62,18 +69,18 @@ class JournalCtl(
     }
 
     fun supportedBySystem(): Boolean {
-        return Bash.checkIfCommandExists("journalctl").getOrNull() ?: false
+        return CommandLookup.isOnPath("journalctl")
     }
 
     fun unreadableReason(): String? {
-        return Bash.executeToOutput(probeCommand).getOrNull()?.let(::unreadableReason)
+        return unreadableReason(runner.run(probeCommand))
     }
 
     fun tailLines(
         serviceUnitName: String
     ): Flux<SystemDaemonJournalEntry> {
         return if (journalLogsConfiguration.enabled && CommandArgument.isUnitName(serviceUnitName)) {
-            Bash.executeToTextContinuously(tailCommand(serviceUnitName))
+            follow(tailCommand(serviceUnitName))
                 .map { it.convertJsonStringToEntries() }
                 .flatMapIterable { it }
         } else {
@@ -88,8 +95,7 @@ class JournalCtl(
         until: Instant? = null
     ): List<SystemDaemonJournalEntry> {
         return if (journalLogsConfiguration.enabled && CommandArgument.isUnitName(serviceUnitName)) {
-            val result = Bash.executeToOutput(linesCommand(serviceUnitName, limit, since, until))
-            result.getOrNull()?.stdout?.convertJsonStringToEntries().orEmpty()
+            runner.run(linesCommand(serviceUnitName, limit, since, until)).stdout.convertJsonStringToEntries()
         } else {
             emptyList()
         }
@@ -99,10 +105,29 @@ class JournalCtl(
         serviceUnitName: String
     ): SystemDaemonJournalEntry? {
         return if (journalLogsConfiguration.enabled && CommandArgument.isUnitName(serviceUnitName)) {
-            val result = Bash.executeToOutput(entriesCommand(serviceUnitName))
-            result.getOrNull()?.stdout?.convertJsonStringToEntries().orEmpty().firstOrNull()
+            runner.run(entriesCommand(serviceUnitName)).stdout.convertJsonStringToEntries().firstOrNull()
         } else {
             null
+        }
+    }
+
+    private fun follow(command: List<String>): Flux<String> = Flux.create { emitter ->
+        try {
+            val stream = LineStream(command)
+            emitter.onDispose(stream::close)
+            thread(isDaemon = true, name = "journalctl-follow") {
+                try {
+                    val exitCode = stream.forEachLine(emitter::next)
+                    when (exitCode) {
+                        0 -> emitter.complete()
+                        else -> emitter.error(IllegalStateException("Command exited with code $exitCode"))
+                    }
+                } catch (exception: IOException) {
+                    emitter.error(exception)
+                }
+            }
+        } catch (exception: IOException) {
+            emitter.error(exception)
         }
     }
 

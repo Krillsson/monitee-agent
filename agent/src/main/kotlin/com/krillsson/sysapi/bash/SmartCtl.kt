@@ -2,6 +2,8 @@ package com.krillsson.sysapi.bash
 
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.fasterxml.jackson.databind.ObjectMapper
+import com.krillsson.monitee.process.CommandLookup
+import com.krillsson.monitee.process.CommandRunner
 import com.krillsson.sysapi.config.YAMLConfigFile
 import com.krillsson.sysapi.util.logger
 import org.springframework.stereotype.Component
@@ -10,6 +12,7 @@ import org.springframework.stereotype.Component
 class SmartCtl(
     val mapper: ObjectMapper,
     val yamlConfigFile: YAMLConfigFile,
+    private val runner: CommandRunner,
 ) {
 
     companion object {
@@ -29,7 +32,7 @@ class SmartCtl(
 
     private val config = yamlConfigFile.smart
 
-    fun supportsCommand() = Bash.checkIfCommandExists(COMMAND).getOrNull() ?: false
+    fun supportsCommand() = CommandLookup.isOnPath(COMMAND)
 
     fun getSmartData(deviceName: String): Output? {
         return when {
@@ -39,8 +42,7 @@ class SmartCtl(
             }
 
             else -> try {
-                val result = Bash.executeToText(createCommand(deviceName))
-                result.getOrNull()?.convertJsonStringToSmartData(deviceName)
+                runner.run(createCommand(deviceName)).stdout.convertJsonStringToSmartData(deviceName)
             } catch (exception: Throwable) {
                 logger.error("Unable to execute command for device $deviceName", exception)
                 null

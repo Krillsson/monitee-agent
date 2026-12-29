@@ -1,7 +1,7 @@
 package com.krillsson.sysapi.core.check
 
-import com.krillsson.sysapi.bash.Bash
-import com.krillsson.sysapi.cmd.Cmd
+import com.krillsson.monitee.process.CommandLookup
+import com.krillsson.monitee.process.ProcessCommandRunner
 import com.krillsson.sysapi.core.domain.system.Platform
 import org.springframework.stereotype.Component
 
@@ -10,7 +10,7 @@ class Ping(val platform: Platform) {
 
     companion object {
         const val COMMAND = "ping"
-        private const val GRACE_MILLIS = 2000L
+        private const val GRACE_SECONDS = 2L
 
         private val ROUND_TRIP_TIME = Regex("""[=<]\s*(\d+(?:[.,]\d+)?)\s*ms""")
 
@@ -32,11 +32,7 @@ class Ping(val platform: Platform) {
 
     val supported = flavour != null
 
-    fun installed(): Boolean = when (flavour) {
-        null -> Result.success(false)
-        Flavour.WINDOWS -> Cmd.checkIfCommandExists(COMMAND)
-        else -> Bash.checkIfCommandExists(COMMAND)
-    }.getOrNull() ?: false
+    fun installed(): Boolean = flavour != null && CommandLookup.isOnPath(COMMAND)
 
     fun command(host: String, timeoutSeconds: Int): List<String>? = when (flavour) {
         Flavour.IPUTILS -> listOf(COMMAND, "-n", "-c", "1", "-W", "$timeoutSeconds", host)
@@ -51,11 +47,6 @@ class Ping(val platform: Platform) {
         }
         val command = command(host, timeoutSeconds)
             ?: return Result.failure(UnsupportedOperationException("No ping command for $platform"))
-        val watchdogMillis = timeoutSeconds * 1000L + GRACE_MILLIS
-        return if (flavour == Flavour.WINDOWS) {
-            Cmd.executeToText(command, watchdogMillis)
-        } else {
-            Bash.executeToText(command, watchdogMillis)
-        }
+        return Result.success(ProcessCommandRunner(timeoutSeconds + GRACE_SECONDS).run(command).stdout)
     }
 }

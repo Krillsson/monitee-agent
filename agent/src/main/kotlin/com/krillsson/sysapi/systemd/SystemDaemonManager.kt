@@ -1,6 +1,7 @@
 package com.krillsson.sysapi.systemd
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import com.krillsson.monitee.process.CommandRunner
 import com.krillsson.sysapi.bash.JournalCtl
 import com.krillsson.sysapi.bash.SystemCtl
 import com.krillsson.sysapi.config.YAMLConfigFile
@@ -18,7 +19,8 @@ import java.time.Instant
 @Service
 class SystemDaemonManager(
     mapper: ObjectMapper,
-    private val config: YAMLConfigFile
+    private val config: YAMLConfigFile,
+    runner: CommandRunner
 ) : SystemDaemonAccessAvailable {
 
     sealed class Status {
@@ -29,8 +31,8 @@ class SystemDaemonManager(
 
     val logger by logger()
 
-    private val journalCtl = JournalCtl(mapper, config.linux.journalLogs)
-    private val systemCtl = SystemCtl(mapper)
+    private val journalCtl = JournalCtl(mapper, config.linux.journalLogs, runner)
+    private val systemCtl = SystemCtl(mapper, runner)
 
     private val supportedBySystem = journalCtl.supportedBySystem() && systemCtl.supportedBySystem()
 

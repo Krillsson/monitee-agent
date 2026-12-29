@@ -9,12 +9,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.window.application
 import com.krillsson.monitee.desktop.agent.LocalApiClient
-import com.krillsson.monitee.desktop.service.ProcessCommandRunner
 import com.krillsson.monitee.desktop.service.ServiceAction
 import com.krillsson.monitee.desktop.service.ServiceController
 import com.krillsson.monitee.desktop.status.StatusPoller
 import com.krillsson.monitee.desktop.ui.AgentTray
 import com.krillsson.monitee.desktop.ui.StatusWindow
+import com.krillsson.monitee.process.ProcessCommandRunner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext

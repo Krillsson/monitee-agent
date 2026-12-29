@@ -1,5 +1,6 @@
 package com.krillsson.sysapi.bash
 
+import com.krillsson.monitee.process.CommandResult
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -82,7 +83,7 @@ class JournalCtlTest {
     )
     fun `explains why the journal cannot be read`(stderr: String, explanation: String) {
         // Given
-        val probe = Bash.Output(stdout = "", stderr = stderr)
+        val probe = CommandResult(exitCode = 1, stdout = "", stderr = stderr)
 
         // When
         val reason = JournalCtl.unreadableReason(probe)
@@ -94,7 +95,7 @@ class JournalCtlTest {
     @Test
     fun `has no reason when journalctl reads an entry`() {
         // Given
-        val probe = Bash.Output(stdout = "{\"MESSAGE\":\"Started\"}\n", stderr = "")
+        val probe = CommandResult(exitCode = 0, stdout = "{\"MESSAGE\":\"Started\"}\n")
 
         // When
         val reason = JournalCtl.unreadableReason(probe)

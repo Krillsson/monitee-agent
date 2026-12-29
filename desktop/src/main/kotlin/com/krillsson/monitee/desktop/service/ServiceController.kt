@@ -1,5 +1,9 @@
 package com.krillsson.monitee.desktop.service
 
+import com.krillsson.monitee.process.CommandResult
+import com.krillsson.monitee.process.CommandRunner
+import com.krillsson.monitee.process.ProcessCommandRunner
+
 interface ServiceController {
     fun state(): ServiceState
     fun start(): CommandResult

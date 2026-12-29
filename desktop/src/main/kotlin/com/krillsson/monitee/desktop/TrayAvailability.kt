@@ -1,7 +1,7 @@
 package com.krillsson.monitee.desktop
 
-import com.krillsson.monitee.desktop.service.CommandResult
-import com.krillsson.monitee.desktop.service.CommandRunner
+import com.krillsson.monitee.process.CommandResult
+import com.krillsson.monitee.process.CommandRunner
 
 object TrayAvailability {
 
