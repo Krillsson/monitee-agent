@@ -1,5 +1,8 @@
 package com.krillsson.monitee.desktop.service
 
+import com.krillsson.monitee.process.CommandResult
+import com.krillsson.monitee.process.CommandRunner
+
 class WindowsServiceController(private val runner: CommandRunner) : ServiceController {
 
     override fun state(): ServiceState = ScQuery.parse(runner.run(listOf("sc.exe", "query", SERVICE)))

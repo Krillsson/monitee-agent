@@ -1,5 +1,6 @@
 package com.krillsson.monitee.desktop.service
 
+import com.krillsson.monitee.process.CommandResult
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test

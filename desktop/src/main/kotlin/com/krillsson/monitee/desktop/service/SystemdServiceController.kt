@@ -1,5 +1,8 @@
 package com.krillsson.monitee.desktop.service
 
+import com.krillsson.monitee.process.CommandResult
+import com.krillsson.monitee.process.CommandRunner
+
 class SystemdServiceController(private val runner: CommandRunner) : ServiceController {
 
     override fun state(): ServiceState {

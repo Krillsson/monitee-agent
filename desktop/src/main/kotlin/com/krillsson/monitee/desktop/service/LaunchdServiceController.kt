@@ -1,5 +1,7 @@
 package com.krillsson.monitee.desktop.service
 
+import com.krillsson.monitee.process.CommandResult
+import com.krillsson.monitee.process.CommandRunner
 import java.io.File
 
 class LaunchdServiceController(

@@ -2,12 +2,15 @@ package com.krillsson.sysapi.bash
 
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.github.dockerjava.api.exception.NotFoundException
+import com.krillsson.monitee.process.CommandLookup
+import com.krillsson.monitee.process.CommandRunner
 import com.krillsson.sysapi.systemd.CommandResult
 import com.krillsson.sysapi.systemd.SystemDaemonCommand
 import com.krillsson.sysapi.util.logger
 
 class SystemCtl(
-    private val mapper: ObjectMapper
+    private val mapper: ObjectMapper,
+    private val runner: CommandRunner
 ) {
 
     private val logger by logger()
@@ -57,18 +60,16 @@ class SystemCtl(
     }
 
     fun supportedBySystem(): Boolean {
-        return (Bash.checkIfCommandExists("systemctl").getOrNull() ?: false) && services().isNotEmpty()
+        return CommandLookup.isOnPath("systemctl") && services().isNotEmpty()
     }
 
     fun services(): List<ListServicesOutput.Item> {
         return try {
             val services = mutableListOf<ListServicesOutput.Item>()
-            val result = Bash.executeToText(LIST_SERVICES_COMMAND)
-            result.map { json ->
-                val data = mapper.readValue(json, ListServicesOutput::class.java)
-                data.forEach {
-                    services.add(it)
-                }
+            val json = runner.run(LIST_SERVICES_COMMAND).stdout
+            val data = mapper.readValue(json, ListServicesOutput::class.java)
+            data.forEach {
+                services.add(it)
             }
             return services
         } catch (e: Exception) {
@@ -84,9 +85,8 @@ class SystemCtl(
     fun serviceDetails(name: String): ServiceDetailsOutput? {
         val service = if (CommandArgument.isUnitName(name)) service(name) else null
         return service?.let {
-            val result = Bash.executeToText(serviceDetailsCommand(name))
-            result.mapCatching { data ->
-                val values = parseDelimitedString(data)
+            runCatching {
+                val values = parseDelimitedString(runner.run(serviceDetailsCommand(name)).stdout)
                 ServiceDetailsOutput(
                     active = it.active,
                     description = it.description,
@@ -131,19 +131,11 @@ class SystemCtl(
     }
 
     private fun performCommand(serviceUnitName: String, command: SystemDaemonCommand): CommandResult {
-        val exitStatus = Bash.executeToExitStatus(serviceCommand(command, serviceUnitName))
-        return exitStatus.fold(
-            onSuccess = {
-                if (it == 0) {
-                    CommandResult.Success
-                } else {
-                    CommandResult.Failed(RuntimeException("Failed with $it"))
-                }
-            },
-            onFailure = {
-                CommandResult.Failed(it)
-            }
-        )
+        val result = runner.run(serviceCommand(command, serviceUnitName))
+        return when {
+            result.succeeded -> CommandResult.Success
+            else -> CommandResult.Failed(RuntimeException("Failed with ${result.exitCode}"))
+        }
     }
 
     private fun hasUnit(name: String): Boolean {

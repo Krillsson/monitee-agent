@@ -1,5 +1,7 @@
 package com.krillsson.sysapi.bash
 
+import com.krillsson.monitee.process.CommandLookup
+import com.krillsson.monitee.process.CommandRunner
 import com.krillsson.sysapi.util.logger
 import org.springframework.stereotype.Component
 import kotlin.getValue
@@ -10,7 +12,7 @@ import kotlin.time.Duration.Companion.seconds
 
 
 @Component
-class Upsc {
+class Upsc(private val runner: CommandRunner) {
     companion object {
         private val logger by logger()
 
@@ -36,7 +38,7 @@ class Upsc {
     }
 
     fun supportedBySystem(): Boolean {
-        return (Bash.checkIfCommandExists("upsc").getOrNull() ?: false)
+        return CommandLookup.isOnPath("upsc")
     }
 
     fun upsDevices(host: String, port: Int? = null): ListUpsDevicesOutput {
@@ -46,7 +48,7 @@ class Upsc {
                 emptyList()
             }
 
-            else -> parseDeviceList(Bash.executeToText(listCommand(host, port)).getOrNull().orEmpty())
+            else -> parseDeviceList(runner.run(listCommand(host, port)).stdout)
         }
         return ListUpsDevicesOutput(devices)
     }
@@ -54,7 +56,7 @@ class Upsc {
     fun queryUpsDevice(name: String, host: String, port: Int? = null ): QueryUpsDevicesOutput {
         val output = when {
             CommandArgument.isUpsName(name) && CommandArgument.isHost(host) ->
-                Bash.executeToText(queryCommand(name, host, port)).getOrNull().orEmpty()
+                runner.run(queryCommand(name, host, port)).stdout
 
             else -> ""
         }
