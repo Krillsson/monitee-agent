@@ -1,6 +1,6 @@
 package com.krillsson.monitee.desktop.update
 
-import com.krillsson.monitee.desktop.service.CommandResult
+import com.krillsson.monitee.process.CommandResult
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
