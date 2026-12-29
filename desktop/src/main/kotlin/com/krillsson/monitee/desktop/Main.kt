@@ -9,6 +9,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.window.application
 import com.krillsson.monitee.desktop.agent.LocalApiClient
+import com.krillsson.monitee.desktop.service.AppFirstLaunch
+import com.krillsson.monitee.desktop.service.AppServiceController
+import com.krillsson.monitee.desktop.service.LaunchdServiceController
+import com.krillsson.monitee.desktop.service.PreferencesFirstLaunchStore
 import com.krillsson.monitee.desktop.service.ServiceAction
 import com.krillsson.monitee.desktop.service.ServiceController
 import com.krillsson.monitee.desktop.status.StatusPoller
@@ -30,6 +34,7 @@ import com.krillsson.monitee.process.ProcessCommandRunner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.time.Duration
 
 private val POLL_WHILE_OPEN = Duration.ofSeconds(2)
@@ -38,12 +43,16 @@ private const val INSTALL_TIMEOUT_SECONDS = 30L * 60
 
 fun main() {
     val runner = ProcessCommandRunner()
-    val controller = ServiceController.forCurrentOs(runner)
+    val appPath: String? = System.getProperty("jpackage.app-path")
+    val zipServiceInstalled = File(LaunchdServiceController.PLIST).exists()
+    AppServiceController.helper(appPath)?.let { helper ->
+        AppFirstLaunch(PreferencesFirstLaunchStore(), runner, helper, zipServiceInstalled).run()
+    }
+    val controller = ServiceController.forCurrentOs(runner, appPath, zipServiceInstalled)
     val client = LocalApiClient()
     val poller = StatusPoller(controller, client)
     val osName = System.getProperty("os.name")
     val trayAvailable = TrayAvailability.check(runner, osName)
-    val appPath: String? = System.getProperty("jpackage.app-path")
     val starter = DetachedProcessStarter()
     val updater = Updater(
         installation = Installation.detect(osName, System.getProperty("os.arch"), appPath, runner),

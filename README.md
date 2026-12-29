@@ -66,6 +66,7 @@ Monitee is two pieces: the app on your phone, and an agent you run on the server
 - [Deb package](docs/deb-package.md)
 - [Command line](docs/command-line.md)
 - [Windows setup.exe](docs/windows-setup-exe.md)
+- [macOS dmg](docs/macos-dmg.md)
 
 ### 2. Add the server in the app
 

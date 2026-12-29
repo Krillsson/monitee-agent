@@ -96,6 +96,11 @@ compose.desktop {
             macOS {
                 iconFile = file('icons/monitee-desktop.icns')
                 bundleID = 'com.krillsson.monitee.desktop'
+                dockName = 'Monitee Agent'
+                minimumSystemVersion = '13.0'
+                infoPlist {
+                    extraKeysRawXml = '<key>LSUIElement</key>\n<true/>'
+                }
                 // macOS refuses a bundle version that starts with 0
                 packageVersion = project.version.toString().replaceFirst(/^0\./, '1.')
             }
@@ -104,6 +109,20 @@ compose.desktop {
 }
 
 def appImage = layout.buildDirectory.dir('compose/binaries/main/app/monitee-desktop')
+
+tasks.register('packageMacDmg', Exec) {
+    description = 'Builds Monitee-Agent-<version>.dmg with the tray app and the agent, signed when MACOS_SIGNING_IDENTITY is set'
+    dependsOn 'createDistributable', ':sysapi:macAppAgent'
+    def output = layout.buildDirectory.dir('dmg')
+    outputs.dir(output)
+    outputs.upToDateWhen { false }
+    executable 'bash'
+    args file('src/macos/package-dmg.sh'),
+            layout.buildDirectory.dir('compose/binaries/main/app/monitee-desktop.app').get().asFile,
+            project(':sysapi').layout.buildDirectory.dir('mac-agent').get().asFile,
+            output.get().asFile,
+            project.version.toString()
+}
 def arm = System.getProperty('os.arch') in ['aarch64', 'arm64']
 
 ospackage {

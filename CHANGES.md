@@ -1,5 +1,6 @@
 ### Unreleased
 
+- Feature: a macOS dmg with the agent and a menu bar app that runs it as a service once you allow it in System Settings. Docs [docs/macos-dmg.md](docs/macos-dmg.md)
 - UPnP port forwarding is off in the shipped configuration and is skipped while `user.password` is the default one, which is logged as a warning at startup.
 - An address that fails to sign in ten times in a row is answered with 429 for five minutes.
 - Feature: `SYSTEMD_SERVICE_FAILED`, `WINDOWS_SERVICE_RUNNING`, `CONTAINER_HEALTHY` and `CPU_IOWAIT` monitors, and `ioWaitPercentage` on `ProcessorMetrics`.

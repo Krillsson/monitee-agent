@@ -50,6 +50,11 @@ jobs:
         with:
           name: monitee-desktop-linux-packages
           path: staging/desktop/
+      - name: Download macOS dmg artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: monitee-desktop-macos
+          path: staging/mac/
       - name: Download windows setup artifact
         uses: actions/download-artifact@v4
         with:
@@ -63,6 +68,7 @@ jobs:
           mv staging/deb/*.deb release-artifacts/
           mv staging/desktop/*.deb staging/desktop/*.rpm release-artifacts/
           mv staging/win/*.exe release-artifacts/
+          mv staging/mac/*.dmg release-artifacts/
       - name: Create draft release
         run: |
           TAG="${{ env.RELEASE_TAG }}"
@@ -73,6 +79,7 @@ jobs:
             "release-artifacts/sysapi-shadow-${TAG}.zip" \
             release-artifacts/*.deb \
             release-artifacts/*.rpm \
-            release-artifacts/*.exe
+            release-artifacts/*.exe \
+            release-artifacts/*.dmg
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

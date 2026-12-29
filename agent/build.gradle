@@ -138,6 +138,20 @@ def windowsNativeDirectory = tasks.register('windowsNativeDirectory', Sync) {
     }
 }
 
+tasks.register('macAppAgent', Sync) {
+    description = 'Collects the agent that the macOS app bundles: the jar, the launcher and the default config'
+    into layout.buildDirectory.dir("mac-agent")
+    from(tasks.named('shadowJar')) {
+        into 'lib'
+    }
+    from(launcherScripts) {
+        include 'sysapi-launcher'
+    }
+    from("$rootDir/config") {
+        into 'config'
+    }
+}
+
 jib {
     container {
         ports = ["8080", "8443", "2375"]

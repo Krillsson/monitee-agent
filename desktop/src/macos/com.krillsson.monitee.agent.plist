@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.krillsson.monitee.agent</string>
+    <key>BundleProgram</key>
+    <string>Contents/MacOS/monitee-agent-helper</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>monitee-agent-helper</string>
+        <string>run-agent</string>
+    </array>
+    <key>AssociatedBundleIdentifiers</key>
+    <array>
+        <string>com.krillsson.monitee.desktop</string>
+    </array>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/usr/bin:/bin:/usr/sbin:/sbin</string>
+        <key>LOGGING_FILE_NAME</key>
+        <string>/Library/Logs/monitee-agent/agent.log</string>
+        <key>LOGGING_THRESHOLD_CONSOLE</key>
+        <string>OFF</string>
+    </dict>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>ExitTimeOut</key>
+    <integer>60</integer>
+</dict>
+</plist>

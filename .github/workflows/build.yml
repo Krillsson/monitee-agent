@@ -261,6 +261,71 @@ jobs:
             desktop/build/distributions/*.deb
             desktop/build/distributions/*.rpm
 
+  desktop-macos:
+    name: Build macOS dmg
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CHECKOUT_REF }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'gradle'
+      - name: Import the signing certificate and the notary key
+        env:
+          CERTIFICATE: ${{ secrets.MACOS_DEVELOPER_ID_CERTIFICATE }}
+          CERTIFICATE_PASSWORD: ${{ secrets.MACOS_DEVELOPER_ID_CERTIFICATE_PASSWORD }}
+          NOTARY_KEY: ${{ secrets.MACOS_NOTARY_KEY }}
+        run: |
+          if [ -z "$CERTIFICATE" ]; then
+            echo "No signing certificate, the dmg is signed ad hoc and not notarized"
+            exit 0
+          fi
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password=$(openssl rand -base64 24)
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          echo "$CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/certificate.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain"
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          identity=$(security find-identity -v -p codesigning "$keychain" | sed -n 's/.*"\(Developer ID Application: .*\)"/\1/p' | head -n 1)
+          echo "MACOS_SIGNING_IDENTITY=$identity" >> "$GITHUB_ENV"
+          if [ -n "$NOTARY_KEY" ]; then
+            echo "$NOTARY_KEY" > "$RUNNER_TEMP/notary.p8"
+            echo "MACOS_NOTARY_KEY=$RUNNER_TEMP/notary.p8" >> "$GITHUB_ENV"
+          fi
+      - name: Build the dmg
+        env:
+          MACOS_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+          MACOS_NOTARY_ISSUER: ${{ secrets.MACOS_NOTARY_ISSUER }}
+        run: ./gradlew :desktop:packageMacDmg
+      - name: Smoke test the agent from the dmg
+        run: |
+          mount=$(hdiutil attach -nobrowse -readonly desktop/build/dmg/*.dmg | tail -n 1 | cut -f3-)
+          helper="$mount/Monitee Agent.app/Contents/MacOS/monitee-agent-helper"
+          status=$("$helper" status)
+          echo "Daemon status: $status"
+          if [ -n "${MACOS_SIGNING_IDENTITY:-}" ] && [ "$status" != "not-registered" ]; then
+            echo "A signed app should find its daemon and report it not registered"
+            exit 1
+          fi
+          sudo "$helper" run-agent &
+          sleep 5
+          ./.github/smoke-test-launcher.sh /Library/Logs/monitee-agent/launcher.log jvm
+          sudo pkill -f "Monitee Agent.app/Contents/runtime" || true
+          sleep 2
+          hdiutil detach "$mount" || hdiutil detach -force "$mount"
+      - name: Store the dmg
+        uses: actions/upload-artifact@v4
+        with:
+          name: monitee-desktop-macos
+          path: desktop/build/dmg/*.dmg
+
   cmd:
     name: Build sys-API command line .zip
     needs: [native-linux, native-windows]
