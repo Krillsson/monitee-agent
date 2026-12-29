@@ -111,7 +111,7 @@ Setup
 git clone [this repo] monitee-agent
 ```
 ```sh
-./gradlew run
+./gradlew :sysapi:run
 ```
 
 License
