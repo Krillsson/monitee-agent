@@ -1,6 +1,6 @@
 package com.krillsson.monitee.desktop.update
 
-import com.krillsson.monitee.desktop.service.CommandRunner
+import com.krillsson.monitee.process.CommandRunner
 import java.nio.file.Files
 
 sealed interface UpdatePlan {

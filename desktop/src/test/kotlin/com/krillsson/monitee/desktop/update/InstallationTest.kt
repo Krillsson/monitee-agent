@@ -1,7 +1,7 @@
 package com.krillsson.monitee.desktop.update
 
-import com.krillsson.monitee.desktop.service.CommandResult
-import com.krillsson.monitee.desktop.service.CommandRunner
+import com.krillsson.monitee.process.CommandResult
+import com.krillsson.monitee.process.CommandRunner
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -52,13 +52,12 @@ class InstallationTest {
         val runner = runner(
             mapOf(
                 "dpkg-query" to CommandResult(1, "dpkg-query: no packages found matching monitee-desktop"),
-                "rpm" to CommandResult(0, "monitee-desktop-0.52.0-1.x86_64"),
-                "which" to CommandResult(0, "/usr/bin/dnf")
+                "rpm" to CommandResult(0, "monitee-desktop-0.52.0-1.x86_64")
             )
         )
 
         // When
-        val installation = Installation.detect("Linux", "amd64", null, runner)
+        val installation = Installation.detect("Linux", "amd64", null, runner, isOnPath = { it == "dnf" })
 
         // Then
         installation shouldBe Installation.Rpm("x86_64", Installation.DNF)
@@ -69,13 +68,12 @@ class InstallationTest {
         // Given
         val runner = runner(
             mapOf(
-                "rpm" to CommandResult(0, "monitee-desktop-0.52.0-1.aarch64"),
-                "which" to CommandResult(1, "")
+                "rpm" to CommandResult(0, "monitee-desktop-0.52.0-1.aarch64")
             )
         )
 
         // When
-        val installation = Installation.detect("Linux", "aarch64", null, runner)
+        val installation = Installation.detect("Linux", "aarch64", null, runner, isOnPath = { false })
 
         // Then
         installation shouldBe Installation.Rpm("aarch64", Installation.ZYPPER)

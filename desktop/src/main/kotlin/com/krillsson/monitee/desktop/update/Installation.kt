@@ -1,6 +1,7 @@
 package com.krillsson.monitee.desktop.update
 
-import com.krillsson.monitee.desktop.service.CommandRunner
+import com.krillsson.monitee.process.CommandLookup
+import com.krillsson.monitee.process.CommandRunner
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -49,12 +50,18 @@ sealed interface Installation {
         val DNF = listOf("dnf", "install", "-y")
         val ZYPPER = listOf("zypper", "--non-interactive", "install", "--allow-unsigned-rpm")
 
-        fun detect(osName: String, osArch: String, appPath: String?, runner: CommandRunner): Installation {
+        fun detect(
+            osName: String,
+            osArch: String,
+            appPath: String?,
+            runner: CommandRunner,
+            isOnPath: (String) -> Boolean = CommandLookup::isOnPath
+        ): Installation {
             val os = osName.lowercase()
             val arm = osArch in listOf("aarch64", "arm64")
             return when {
                 os.startsWith("windows") -> windows(appPath)
-                os.startsWith("linux") -> linux(arm, runner)
+                os.startsWith("linux") -> linux(arm, runner, isOnPath)
                 else -> Unmanaged
             }
         }
@@ -67,10 +74,10 @@ sealed interface Installation {
             }
         }
 
-        private fun linux(arm: Boolean, runner: CommandRunner): Installation {
+        private fun linux(arm: Boolean, runner: CommandRunner, isOnPath: (String) -> Boolean): Installation {
             return when {
                 installedByDpkg(runner) -> Deb(if (arm) "arm64" else "amd64")
-                runner.run(listOf("rpm", "-q", "monitee-desktop")).succeeded -> Rpm(if (arm) "aarch64" else "x86_64", if (runner.run(listOf("which", "dnf")).succeeded) DNF else ZYPPER)
+                runner.run(listOf("rpm", "-q", "monitee-desktop")).succeeded -> Rpm(if (arm) "aarch64" else "x86_64", if (isOnPath("dnf")) DNF else ZYPPER)
                 else -> Unmanaged
             }
         }
