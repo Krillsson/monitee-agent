@@ -20,7 +20,8 @@ class LineStream(command: List<String>) : AutoCloseable {
 
     override fun close() {
         closed = true
-        process.descendants().forEach { it.destroy() }
+        val started = process.descendants().toList()
         process.destroy()
+        started.forEach { it.destroy() }
     }
 }

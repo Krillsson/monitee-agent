@@ -28,8 +28,9 @@ class ProcessCommandRunner(private val timeoutSeconds: Long = 30) : CommandRunne
         when {
             exited -> CommandResult(process.exitValue(), stdout.await(), stderr.await())
             else -> {
-                process.descendants().forEach { it.destroyForcibly() }
+                val started = process.descendants().toList()
                 process.destroyForcibly()
+                started.forEach { it.destroyForcibly() }
                 CommandResult(TIMED_OUT, stdout.await(), stderr.await())
             }
         }
