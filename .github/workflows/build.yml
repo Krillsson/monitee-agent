@@ -44,7 +44,7 @@ jobs:
           path: |
             agent/build/reports/tests/test
             desktop/build/reports/tests/test
-            process/build/reports/tests/test
+            common/build/reports/tests/test
 
   native-linux:
     name: Build native binary (${{ matrix.platform }})
