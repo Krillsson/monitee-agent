@@ -41,12 +41,12 @@ class ProcessCommandRunnerTest {
     }
 
     @Test
-    fun `stops a program that runs past the timeout`() {
+    fun `stops a program and what it started once it runs past the timeout`() {
         // Given
         val runner = ProcessCommandRunner(timeoutSeconds = 1)
 
         // When
-        val result = runner.run(listOf("sh", "-c", "echo started; sleep 30"))
+        val result = runner.run(listOf("sh", "-c", "echo started; sleep 30; echo finished"))
 
         // Then
         result shouldBe CommandResult(exitCode = ProcessCommandRunner.TIMED_OUT, stdout = "started\n")

@@ -35,7 +35,7 @@ class LineStreamTest {
     @Test
     fun `stops a program that would otherwise run forever when closed`() {
         // Given
-        val stream = LineStream(listOf("sh", "-c", "echo started; exec sleep 300"))
+        val stream = LineStream(listOf("sh", "-c", "echo started; sleep 300; echo finished"))
         val started = CompletableFuture<Unit>()
         val finished = CompletableFuture.supplyAsync { stream.forEachLine { started.complete(Unit) } }
         started.get(5, TimeUnit.SECONDS)
