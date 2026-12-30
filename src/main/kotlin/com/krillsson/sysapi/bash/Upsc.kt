@@ -3,6 +3,7 @@ package com.krillsson.sysapi.bash
 import com.krillsson.sysapi.util.logger
 import org.springframework.stereotype.Component
 import kotlin.getValue
+import kotlin.math.roundToInt
 import kotlin.text.toFloatOrNull
 import kotlin.text.toIntOrNull
 import kotlin.time.Duration
@@ -92,9 +93,9 @@ class Upsc {
                 desc = raw["${prefix}desc"],
                 status = raw["${prefix}status"],
                 switchable = raw["${prefix}switchable"],
-                autoswitchChargeLow = raw["${prefix}autoswitch.charge.low"]?.toIntOrNull(),
-                delayShutdown = raw["${prefix}delay.shutdown"]?.toIntOrNull()?.seconds,
-                delayStart = raw["${prefix}delay.start"]?.toIntOrNull()?.seconds
+                autoswitchChargeLow = raw["${prefix}autoswitch.charge.low"]?.toRoundedIntOrNull(),
+                delayShutdown = raw["${prefix}delay.shutdown"]?.toRoundedIntOrNull()?.seconds,
+                delayStart = raw["${prefix}delay.start"]?.toRoundedIntOrNull()?.seconds
             )
         }
 
@@ -105,9 +106,9 @@ class Upsc {
                 desc = raw["outlet.desc"],
                 status = raw["outlet.status"],
                 switchable = raw["outlet.switchable"],
-                autoswitchChargeLow = raw["outlet.autoswitch.charge.low"]?.toIntOrNull(),
-                delayShutdown = raw["outlet.delay.shutdown"]?.toIntOrNull()?.seconds,
-                delayStart = raw["outlet.delay.start"]?.toIntOrNull()?.seconds
+                autoswitchChargeLow = raw["outlet.autoswitch.charge.low"]?.toRoundedIntOrNull(),
+                delayShutdown = raw["outlet.delay.shutdown"]?.toRoundedIntOrNull()?.seconds,
+                delayStart = raw["outlet.delay.start"]?.toRoundedIntOrNull()?.seconds
             )
         } else null
 
@@ -119,16 +120,16 @@ class Upsc {
 
         val battery = Battery(
             capacity = raw["battery.capacity"]?.toFloatOrNull(),
-            chargePercent = raw["battery.charge"]?.toIntOrNull(),
-            chargeLowPercent = raw["battery.charge.low"]?.toIntOrNull(),
-            chargeRestart = raw["battery.charge.restart"]?.toIntOrNull(),
+            chargePercent = raw["battery.charge"]?.toRoundedIntOrNull(),
+            chargeLowPercent = raw["battery.charge.low"]?.toRoundedIntOrNull(),
+            chargeRestart = raw["battery.charge.restart"]?.toRoundedIntOrNull(),
             chargerStatus = raw["battery.charger.status"],
             chargerType = raw["battery.charger.type"],
             energysave = raw["battery.energysave"],
-            energysaveDelay = raw["battery.energysave.delay"]?.toIntOrNull()?.seconds,
-            energysaveLoad = raw["battery.energysave.load"]?.toIntOrNull(),
+            energysaveDelay = raw["battery.energysave.delay"]?.toRoundedIntOrNull()?.seconds,
+            energysaveLoad = raw["battery.energysave.load"]?.toRoundedIntOrNull(),
             protection = raw["battery.protection"],
-            runtime = raw["battery.runtime"]?.toIntOrNull()?.seconds,
+            runtime = raw["battery.runtime"]?.toRoundedIntOrNull()?.seconds,
             type = raw["battery.type"],
             voltage = raw["battery.voltage"]?.toFloatOrNull(),
             voltageNominal = raw["battery.voltage.nominal"]?.toFloatOrNull()
@@ -138,10 +139,10 @@ class Upsc {
             frequency = raw["input.frequency"]?.toFloatOrNull(),
             frequencyNominal = raw["input.frequency.nominal"]?.toFloatOrNull(),
             sensitivity = raw["input.sensitivity"],
-            transferBoostLow = raw["input.transfer.boost.low"]?.toIntOrNull(),
-            transferHigh = raw["input.transfer.high"]?.toIntOrNull(),
-            transferLow = raw["input.transfer.low"]?.toIntOrNull(),
-            transferTrimHigh = raw["input.transfer.trim.high"]?.toIntOrNull(),
+            transferBoostLow = raw["input.transfer.boost.low"]?.toRoundedIntOrNull(),
+            transferHigh = raw["input.transfer.high"]?.toRoundedIntOrNull(),
+            transferLow = raw["input.transfer.low"]?.toRoundedIntOrNull(),
+            transferTrimHigh = raw["input.transfer.trim.high"]?.toRoundedIntOrNull(),
             voltage = raw["input.voltage"]?.toFloatOrNull(),
             voltageNominal = raw["input.voltage.nominal"]?.toFloatOrNull()
         )
@@ -155,24 +156,24 @@ class Upsc {
         )
         val ups = Ups(
             beeperStatus = raw["ups.beeper.status"],
-            delayShutdown = raw["ups.delay.shutdown"]?.toIntOrNull()?.seconds,
-            delayStart = raw["ups.delay.start"]?.toIntOrNull()?.seconds,
-            efficiency = raw["ups.efficiency"]?.toIntOrNull(),
+            delayShutdown = raw["ups.delay.shutdown"]?.toRoundedIntOrNull()?.seconds,
+            delayStart = raw["ups.delay.start"]?.toRoundedIntOrNull()?.seconds,
+            efficiency = raw["ups.efficiency"]?.toRoundedIntOrNull(),
             firmware = raw["ups.firmware"],
-            loadPercent = raw["ups.load"]?.toIntOrNull(),
-            loadHighPercent = raw["ups.load.high"]?.toIntOrNull(),
-            powerLoadVA = raw["ups.power"]?.toIntOrNull(),
-            powerNominalVA = raw["ups.power.nominal"]?.toIntOrNull(),
+            loadPercent = raw["ups.load"]?.toRoundedIntOrNull(),
+            loadHighPercent = raw["ups.load.high"]?.toRoundedIntOrNull(),
+            powerLoadVA = raw["ups.power"]?.toRoundedIntOrNull(),
+            powerNominalVA = raw["ups.power.nominal"]?.toRoundedIntOrNull(),
             productId = raw["ups.productid"],
-            realPowerLoadWatts = raw["ups.realpower"]?.toIntOrNull(),
-            realPowerNominalWatts = raw["ups.realpower.nominal"]?.toIntOrNull(),
+            realPowerLoadWatts = raw["ups.realpower"]?.toRoundedIntOrNull(),
+            realPowerNominalWatts = raw["ups.realpower.nominal"]?.toRoundedIntOrNull(),
             shutdown = raw["ups.shutdown"],
             startAuto = raw["ups.start.auto"],
             startBattery = raw["ups.start.battery"],
             startReboot = raw["ups.start.reboot"],
             status = parseUpsStatus(raw["ups.status"]),
-            timerShutdown = raw["ups.timer.shutdown"]?.toIntOrNull()?.seconds,
-            timerStart = raw["ups.timer.start"]?.toIntOrNull()?.seconds,
+            timerShutdown = raw["ups.timer.shutdown"]?.toRoundedIntOrNull()?.seconds,
+            timerStart = raw["ups.timer.start"]?.toRoundedIntOrNull()?.seconds,
             vendorId = raw["ups.vendorid"],
             deviceManufacturer = raw["device.mfr"],
             deviceModel = raw["device.model"],
@@ -186,7 +187,7 @@ class Upsc {
             versionUsb = raw["driver.version.usb"],
         )
         val test = Test(
-            testInterval = raw["ups.test.interval"]?.toIntOrNull()?.seconds,
+            testInterval = raw["ups.test.interval"]?.toRoundedIntOrNull()?.seconds,
             testResult = raw["ups.test.result"],
         )
         return QueryUpsDevicesOutput(battery, input, output, outlets, ups, driver , test)
@@ -307,6 +308,8 @@ class Upsc {
         ForcedShutdown,
         Unknown
     }
+
+    private fun String.toRoundedIntOrNull(): Int? = toDoubleOrNull()?.takeIf { it.isFinite() }?.roundToInt()
 
     private fun parseUpsStatus(statusString: String?): Set<UpsStatus> {
         if (statusString == null) return emptySet()

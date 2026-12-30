@@ -3,7 +3,9 @@ package com.krillsson.sysapi.bash
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
+import kotlin.time.Duration.Companion.seconds
 
 class UpscTest {
 
@@ -50,5 +52,37 @@ class UpscTest {
         // Then
         devices.map { it.name } shouldBe listOf("ups", "eaton-5p")
         devices.first().description shouldBe "APC Back-UPS"
+    }
+
+    @ParameterizedTest
+    @CsvSource("10,10", "10.0,10", "10.4,10", "10.5,11", "0.0,0", "NaN,", "n/a,")
+    fun `reads the load as a whole percentage`(reported: String, expected: Int?) {
+        // When
+        val output = Upsc().parse(mapOf("ups.load" to reported))
+
+        // Then
+        output.ups.loadPercent shouldBe expected
+    }
+
+    @Test
+    fun `reads power, charge and durations reported with decimals`() {
+        // Given
+        val raw = mapOf(
+            "ups.power" to "35.0",
+            "ups.power.nominal" to "350.0",
+            "ups.realpower" to "21.0",
+            "battery.charge" to "100.0",
+            "battery.runtime" to "1380.0"
+        )
+
+        // When
+        val output = Upsc().parse(raw)
+
+        // Then
+        output.ups.powerLoadVA shouldBe 35
+        output.ups.powerNominalVA shouldBe 350
+        output.ups.realPowerLoadWatts shouldBe 21
+        output.battery.chargePercent shouldBe 100
+        output.battery.runtime shouldBe 1380.seconds
     }
 }
