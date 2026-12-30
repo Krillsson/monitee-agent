@@ -13,9 +13,8 @@ class AppServiceController(
         val status = runner.run(listOf(helper.path, "status"))
         return when (status.stdout.trim()) {
             ENABLED -> LaunchctlPrint.parse(runner.run(listOf("launchctl", "print", "system/${LaunchdServiceController.LABEL}")), plistInstalled = true)
-            NOT_REGISTERED -> ServiceState.Stopped
+            NOT_REGISTERED, NOT_FOUND -> ServiceState.Stopped
             REQUIRES_APPROVAL -> ServiceState.Failing(APPROVAL_HINT)
-            NOT_FOUND -> ServiceState.Unknown(NOT_FOUND_HINT)
             else -> ServiceState.Unknown(status.output.trim())
         }
     }
@@ -37,9 +36,10 @@ class AppServiceController(
         const val ENABLED = "enabled"
         const val NOT_REGISTERED = "not-registered"
         const val REQUIRES_APPROVAL = "requires-approval"
+
+        /** What macOS answers until the daemon has been registered once, and always for an unsigned app. */
         const val NOT_FOUND = "not-found"
         const val APPROVAL_HINT = "Allow Monitee Agent under Login Items in System Settings"
-        const val NOT_FOUND_HINT = "macOS cannot run the agent from this copy of the app, only from one signed with a Developer ID"
 
         fun helper(appPath: String?): File? = appPath
             ?.let { File(it).resolveSibling(HELPER) }

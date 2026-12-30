@@ -4,6 +4,8 @@ import com.krillsson.monitee.process.CommandResult
 import com.krillsson.monitee.process.CommandRunner
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import java.io.File
 
 class AppFirstLaunchTest {
@@ -17,20 +19,32 @@ class AppFirstLaunchTest {
         }
     }
 
-    private fun launch(store: FirstLaunchStore, status: String, zipServiceInstalled: Boolean, calls: MutableList<String>) =
-        AppFirstLaunch(store, CommandRunner { command ->
-            calls += command.last()
-            CommandResult(0, if (command.last() == "status") "$status\n" else "")
-        }, helper, zipServiceInstalled)
+    private fun launch(
+        store: FirstLaunchStore,
+        status: String,
+        zipServiceInstalled: Boolean,
+        calls: MutableList<String>,
+        statusAfter: String = status,
+        registerExitCode: Int = 0
+    ) = AppFirstLaunch(store, CommandRunner { command ->
+        val registered = calls.any { it.startsWith("register") }
+        calls += command.last()
+        when {
+            command.last() != "status" -> CommandResult(registerExitCode, "")
+            registered -> CommandResult(0, "$statusAfter\n")
+            else -> CommandResult(0, "$status\n")
+        }
+    }, helper, zipServiceInstalled)
 
-    @Test
-    fun `adds the login item and registers the agent the first time the app opens`() {
+    @ParameterizedTest
+    @ValueSource(strings = ["not-registered", "not-found"])
+    fun `adds the login item and registers the agent the first time the app opens`(status: String) {
         // Given
         val calls = mutableListOf<String>()
         val store = MemoryStore()
 
         // When
-        launch(store, "not-registered", zipServiceInstalled = false, calls).run()
+        launch(store, status, zipServiceInstalled = false, calls).run()
 
         // Then
         calls shouldBe listOf("status", "register-login-item", "register")
@@ -62,16 +76,28 @@ class AppFirstLaunchTest {
     }
 
     @Test
-    fun `tries again next time when macOS cannot find the service in an unsigned build`() {
+    fun `does not ask again when the agent waits for approval`() {
+        // Given
+        val store = MemoryStore()
+
+        // When
+        launch(store, "not-found", zipServiceInstalled = false, mutableListOf(), statusAfter = "requires-approval", registerExitCode = 1).run()
+
+        // Then
+        store.done shouldBe true
+    }
+
+    @Test
+    fun `tries again next time when macOS refuses to register an unsigned build`() {
         // Given
         val calls = mutableListOf<String>()
         val store = MemoryStore()
 
         // When
-        launch(store, "not-found", zipServiceInstalled = false, calls).run()
+        launch(store, "not-found", zipServiceInstalled = false, calls, registerExitCode = 1).run()
 
         // Then
-        calls shouldBe listOf("status")
+        calls shouldBe listOf("status", "register-login-item", "register", "status")
         store.done shouldBe false
     }
 

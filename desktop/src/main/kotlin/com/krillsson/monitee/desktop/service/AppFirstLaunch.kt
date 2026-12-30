@@ -17,17 +17,22 @@ class AppFirstLaunch(
 ) {
 
     fun run() {
-        val status = when {
-            store.done() -> null
-            else -> runner.run(listOf(helper.path, "status")).stdout.trim()
-        }
-        if (status != null && status != AppServiceController.NOT_FOUND) {
-            runner.run(listOf(helper.path, "register-login-item"))
-            if (!zipServiceInstalled && status == AppServiceController.NOT_REGISTERED) {
+        if (!store.done()) {
+            val status = status()
+            val loginItem = runner.run(listOf(helper.path, "register-login-item"))
+            if (!zipServiceInstalled && status in UNREGISTERED) {
                 runner.run(listOf(helper.path, "register"))
             }
-            store.markDone()
+            if (loginItem.succeeded || status() != AppServiceController.NOT_FOUND) {
+                store.markDone()
+            }
         }
+    }
+
+    private fun status(): String = runner.run(listOf(helper.path, "status")).stdout.trim()
+
+    private companion object {
+        val UNREGISTERED = setOf(AppServiceController.NOT_REGISTERED, AppServiceController.NOT_FOUND)
     }
 }
 
