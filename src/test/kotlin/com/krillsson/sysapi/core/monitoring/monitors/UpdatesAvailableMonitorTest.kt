@@ -4,6 +4,7 @@ import com.krillsson.sysapi.core.monitoring.Monitor
 import com.krillsson.sysapi.core.monitoring.MonitorConfig
 import com.krillsson.sysapi.core.monitoring.MonitorInput
 import com.krillsson.sysapi.core.monitoring.MonitoredValue
+import com.krillsson.sysapi.core.monitoring.isItemMissing
 import com.krillsson.sysapi.softwareupdates.PendingUpdates
 import com.krillsson.sysapi.softwareupdates.UpdateClassification
 import com.krillsson.sysapi.softwareupdates.listedUpdates
@@ -53,11 +54,11 @@ class UpdatesAvailableMonitorTest {
     }
 
     @Test
-    fun `is not evaluated where updates can't be listed`() {
+    fun `is kept where updates can't be listed`() {
         // When
-        val evaluated = monitor.canEvaluate(input(null))
+        val missing = input(null).isItemMissing(monitor)
 
         // Then
-        evaluated shouldBe false
+        missing shouldBe false
     }
 }

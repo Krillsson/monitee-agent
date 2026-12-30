@@ -4,6 +4,7 @@ import com.krillsson.sysapi.core.monitoring.Monitor
 import com.krillsson.sysapi.core.monitoring.MonitorConfig
 import com.krillsson.sysapi.core.monitoring.MonitorInput
 import com.krillsson.sysapi.core.monitoring.MonitoredValue
+import com.krillsson.sysapi.core.monitoring.isItemMissing
 import com.krillsson.sysapi.unraid.HOME_ASSISTANT_UUID
 import com.krillsson.sysapi.unraid.UnraidVm
 import com.krillsson.sysapi.unraid.UnraidVmState
@@ -64,18 +65,18 @@ class UnraidVmRunningMonitorTest {
 
         // Then
         value shouldBe null
-        monitor.canEvaluate(given) shouldBe true
+        given.isItemMissing(monitor) shouldBe true
     }
 
     @Test
-    fun `is not evaluated while the vm list could not be read`() {
+    fun `is kept while the vm list could not be read`() {
         // Given
         val given = input(null)
 
         // When
-        val evaluated = monitor.canEvaluate(given)
+        val missing = given.isItemMissing(monitor)
 
         // Then
-        evaluated shouldBe false
+        missing shouldBe false
     }
 }

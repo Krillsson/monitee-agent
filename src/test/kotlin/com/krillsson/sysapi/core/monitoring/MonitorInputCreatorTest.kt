@@ -10,6 +10,7 @@ import com.krillsson.sysapi.core.monitoring.monitors.SystemdServiceFailedMonitor
 import com.krillsson.sysapi.core.monitoring.monitors.UnraidVmRunningMonitor
 import com.krillsson.sysapi.core.monitoring.monitors.WindowsServiceRunningMonitor
 import com.krillsson.sysapi.docker.ContainerService
+import com.krillsson.sysapi.docker.Status
 import com.krillsson.sysapi.docker.container
 import com.krillsson.sysapi.systemd.SystemDaemonManager
 import com.krillsson.sysapi.windows.WindowsManager
@@ -69,9 +70,9 @@ class MonitorInputCreatorTest {
         platform = Platform.LINUX
     )
 
-    private fun inputCreator() = MonitorInputCreator(
+    private fun inputCreator(containerService: ContainerService = mockk(relaxed = true)) = MonitorInputCreator(
         metrics = mockk(relaxed = true),
-        containerService = mockk(relaxed = true),
+        containerService = containerService,
         checkService = mockk(relaxed = true),
         byteFormatter = mockk(),
         upsService = mockk(relaxed = true),
@@ -381,5 +382,28 @@ class MonitorInputCreatorTest {
             "a1" to false.toConditionalValue(),
             "c3" to true.toConditionalValue()
         )
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+        value = Monitor.Type::class,
+        names = ["CONTAINER_RUNNING", "CONTAINER_HEALTHY", "CONTAINER_CPU_LOAD", "CONTAINER_MEMORY_SPACE", "CONTAINER_UPDATE_AVAILABLE"]
+    )
+    fun `hands the container to every container monitor, and none while docker is unavailable`(type: Monitor.Type) {
+        // Given
+        val web = container("a1", "web")
+        val containerService = mockk<ContainerService>(relaxed = true)
+        every { containerService.status } returnsMany listOf(Status.Available, Status.Unavailable(RuntimeException()))
+        every { containerService.containersWithIds(listOf("a1")) } returns listOf(web)
+        val creator = inputCreator(containerService)
+        val monitor = testMonitor(type = type, monitoredItemId = "a1")
+
+        // When
+        val available = creator.createInput(listOf(monitor)).containers
+        val unavailable = creator.createInput(listOf(monitor)).containers
+
+        // Then
+        available shouldBe listOf(web)
+        unavailable.shouldBeNull()
     }
 }

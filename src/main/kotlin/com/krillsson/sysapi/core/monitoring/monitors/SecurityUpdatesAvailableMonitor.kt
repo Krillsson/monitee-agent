@@ -14,8 +14,6 @@ class SecurityUpdatesAvailableMonitor(
 ) : Monitor<MonitoredValue.ConditionalValue>() {
     override val type: Type = Type.SECURITY_UPDATES_AVAILABLE
 
-    override fun canEvaluate(input: MonitorInput): Boolean = input.softwareUpdates != null
-
     override fun selectValue(event: MonitorInput): MonitoredValue.ConditionalValue? =
         event.softwareUpdates?.let { (it.securityCount == 0).toConditionalValue() }
 

@@ -4,6 +4,7 @@ import com.krillsson.sysapi.core.monitoring.Monitor
 import com.krillsson.sysapi.core.monitoring.MonitorConfig
 import com.krillsson.sysapi.core.monitoring.MonitorInput
 import com.krillsson.sysapi.core.monitoring.MonitoredValue
+import com.krillsson.sysapi.core.monitoring.isItemMissing
 import com.krillsson.sysapi.core.monitoring.START_OF_TIME
 import com.krillsson.sysapi.softwareupdates.OperatingSystemUpdate
 import io.kotest.matchers.shouldBe
@@ -45,11 +46,11 @@ class OperatingSystemUpdateAvailableMonitorTest {
     }
 
     @Test
-    fun `is not evaluated before the release has been checked`() {
+    fun `is kept before the release has been checked`() {
         // When
-        val evaluated = monitor.canEvaluate(input(null))
+        val missing = input(null).isItemMissing(monitor)
 
         // Then
-        evaluated shouldBe false
+        missing shouldBe false
     }
 }

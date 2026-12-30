@@ -130,9 +130,9 @@ class MonitorResolver(
         eventManager.eventsForMonitorId(monitor.id).filterIsInstance(OngoingEvent::class.java)
 
     @SchemaMapping
-    fun maxValue(monitor: Monitor): MonitoredValue? {
+    fun maxValue(monitor: Monitor): MonitoredValue {
         return monitorManager.getById(monitor.id)?.maxValue(monitorInputCreator.createMaxValueInput())
-            ?.asMonitoredValue()
+            ?.asMonitoredValue() ?: monitor.threshold
     }
 
     @BatchMapping(field = "currentValue", typeName = "Monitor")

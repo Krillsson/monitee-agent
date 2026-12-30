@@ -5,6 +5,7 @@ import com.krillsson.sysapi.core.monitoring.MonitorConfig
 import com.krillsson.sysapi.core.monitoring.MonitorInput
 import com.krillsson.sysapi.core.monitoring.MonitorMaxValueInput
 import com.krillsson.sysapi.core.monitoring.MonitoredValue
+import com.krillsson.sysapi.core.monitoring.isItemMissing
 import com.krillsson.sysapi.proxmox.ProxmoxGuest
 import com.krillsson.sysapi.proxmox.ProxmoxGuestStatus
 import com.krillsson.sysapi.proxmox.guest
@@ -90,19 +91,19 @@ class ProxmoxGuestMonitorsTest {
 
         // Then
         value shouldBe null
-        running.canEvaluate(given) shouldBe true
+        given.isItemMissing(running) shouldBe true
     }
 
     @Test
-    fun `is not evaluated while proxmox is unavailable`() {
+    fun `is kept while proxmox is unavailable`() {
         // Given
         val given = input(null)
 
         // When
-        val evaluated = listOf(running.canEvaluate(given), cpu.canEvaluate(given), memory.canEvaluate(given))
+        val missing = listOf(given.isItemMissing(running), given.isItemMissing(cpu), given.isItemMissing(memory))
 
         // Then
-        evaluated shouldBe listOf(false, false, false)
+        missing shouldBe listOf(false, false, false)
     }
 
     @Test
