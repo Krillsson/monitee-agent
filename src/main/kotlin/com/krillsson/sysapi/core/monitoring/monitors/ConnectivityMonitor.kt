@@ -26,6 +26,8 @@ class ConnectivityMonitor(
 
     override val type: Type = Type.CONNECTIVITY
 
+    override fun canEvaluate(input: MonitorInput): Boolean = input.load.connectivity.connected != null
+
     override fun selectValue(event: MonitorInput): MonitoredValue.ConditionalValue? =
         selector(event.load, null)
 
