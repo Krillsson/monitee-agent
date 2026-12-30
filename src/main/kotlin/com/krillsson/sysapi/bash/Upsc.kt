@@ -47,7 +47,7 @@ class Upsc {
                 emptyList()
             }
 
-            else -> parseDeviceList(Bash.executeToText(listCommand(host, port)).getOrNull().orEmpty())
+            else -> parseDeviceList(Bash.executeToOutput(listCommand(host, port)).getOrNull()?.stdout.orEmpty())
         }
         return ListUpsDevicesOutput(devices)
     }
@@ -55,7 +55,7 @@ class Upsc {
     fun queryUpsDevice(name: String, host: String, port: Int? = null ): QueryUpsDevicesOutput {
         val output = when {
             CommandArgument.isUpsName(name) && CommandArgument.isHost(host) ->
-                Bash.executeToText(queryCommand(name, host, port)).getOrNull().orEmpty()
+                Bash.executeToOutput(queryCommand(name, host, port)).getOrNull()?.stdout.orEmpty()
 
             else -> ""
         }
