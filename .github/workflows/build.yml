@@ -263,6 +263,7 @@ jobs:
 
   desktop-macos:
     name: Build macOS dmg
+    if: inputs.release-tag != ''
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
