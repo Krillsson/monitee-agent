@@ -31,6 +31,7 @@ import com.krillsson.sysapi.core.monitoring.monitors.SystemdServiceFailedMonitor
 import com.krillsson.sysapi.core.check.CheckService
 import com.krillsson.sysapi.core.check.CheckType
 import com.krillsson.sysapi.docker.ContainerService
+import com.krillsson.sysapi.docker.Status
 import com.krillsson.sysapi.docker.updates.ContainerUpdateChecker
 import com.krillsson.sysapi.notifications.localization.ByteFormatter
 import com.krillsson.sysapi.proxmox.ProxmoxGuest
@@ -159,7 +160,7 @@ class MonitorInputCreator(
     fun createInput(
         activeTypes: List<Monitor<*>>,
     ): MonitorInput {
-        val containerIds = activeTypes.idsSubset(containerTypes)
+        val containerIds = activeTypes.idsSubset(containerTypes + containerStatisticsTypes + containerUpdateTypes)
         val containerStatisticsIds = activeTypes.idsSubset(containerStatisticsTypes)
         val nicLoads = if (activeTypes.any { networkTypes.contains(it.type) }) metrics.networkMetrics()
             .allNetworkInterfaceLoads() else emptyList()
@@ -194,8 +195,10 @@ class MonitorInputCreator(
             gpuLoads = gpuLoads,
             motherboardHealth = metrics.motherboardMetrics().motherboardHealth()
         )
-        val containers =
-            if (containerIds.isNotEmpty()) containerService.containersWithIds(containerIds) else emptyList()
+        val containers = when {
+            containerIds.isEmpty() || containerService.status != Status.Available -> null
+            else -> containerService.containersWithIds(containerIds)
+        }
         val containersStats = containerStatisticsIds.mapNotNull { id -> containerService.statsForContainer(id) }
 
         val containerImageUpdates = containerUpdateChecker.updatesForContainers(

@@ -14,8 +14,6 @@ class ProxmoxGuestCpuMonitor(
 ) : Monitor<MonitoredValue.FractionalValue>() {
     override val type: Type = Type.PROXMOX_GUEST_CPU_LOAD
 
-    override fun canEvaluate(input: MonitorInput): Boolean = input.proxmoxGuests != null
-
     override fun selectValue(event: MonitorInput): MonitoredValue.FractionalValue? =
         event.proxmoxGuests?.firstOrNull { it.id == config.monitoredItemId }
             ?.let { (it.metrics?.cpuUsage?.usagePercentTotal ?: 0.0).toFractionalValue() }

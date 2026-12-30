@@ -54,29 +54,4 @@ class ConnectivityMonitorTest {
         // Then
         value shouldBe MonitoredValue.ConditionalValue(connected)
     }
-
-    @Test
-    fun `is not evaluated before the first connectivity check has completed`() {
-        // Given
-        val input = input(connected = null)
-
-        // When
-        val evaluated = monitor.canEvaluate(input)
-
-        // Then
-        evaluated shouldBe false
-    }
-
-    @ParameterizedTest
-    @ValueSource(booleans = [true, false])
-    fun `is evaluated once a connectivity check has completed`(connected: Boolean) {
-        // Given
-        val input = input(connected = connected)
-
-        // When
-        val evaluated = monitor.canEvaluate(input)
-
-        // Then
-        evaluated shouldBe true
-    }
 }

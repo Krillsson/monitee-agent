@@ -4,6 +4,7 @@ import com.krillsson.sysapi.core.monitoring.Monitor
 import com.krillsson.sysapi.core.monitoring.MonitorConfig
 import com.krillsson.sysapi.core.monitoring.MonitorInput
 import com.krillsson.sysapi.core.monitoring.MonitoredValue
+import com.krillsson.sysapi.core.monitoring.isItemMissing
 import com.krillsson.sysapi.windows.services.WindowsService
 import io.kotest.matchers.shouldBe
 import io.mockk.every
@@ -46,11 +47,11 @@ class WindowsServiceRunningMonitorTest {
     }
 
     @Test
-    fun `is not evaluated off windows`() {
+    fun `is kept off windows`() {
         // When
-        val evaluated = monitor.canEvaluate(input(null))
+        val missing = input(null).isItemMissing(monitor)
 
         // Then
-        evaluated shouldBe false
+        missing shouldBe false
     }
 }

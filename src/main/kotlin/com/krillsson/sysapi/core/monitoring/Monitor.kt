@@ -71,8 +71,6 @@ abstract class Monitor<out T : MonitoredValue> {
     abstract fun maxValue(input: MonitorMaxValueInput): T?
     abstract fun isPastThreshold(value: @UnsafeVariance T, threshold: @UnsafeVariance T): Boolean
 
-    open fun canEvaluate(input: MonitorInput): Boolean = true
-
     fun levelFor(value: @UnsafeVariance T): Level {
         val warningThreshold = config.warningThreshold
         return when {

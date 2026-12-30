@@ -7,6 +7,7 @@ import com.krillsson.sysapi.core.connectivity.ConnectivityCheckService
 import com.krillsson.sysapi.core.domain.event.OngoingEvent
 import com.krillsson.sysapi.core.domain.filesystem.FileSystemLoad
 import com.krillsson.sysapi.core.monitoring.event.EventManager
+import com.krillsson.sysapi.docker.container
 import com.krillsson.sysapi.notifications.NotificationEventType
 import com.krillsson.sysapi.notifications.NotificationManager
 import com.krillsson.sysapi.notifications.log.NotificationDelivery
@@ -371,6 +372,79 @@ class MonitorManagerTest {
 
         // Then
         manager.getById(monitor.id) shouldBe monitor
+    }
+
+    private fun containerCpuMonitor(containerId: String) = MonitorFactory(Clock.systemUTC()).createMonitor(
+        Monitor.Type.CONTAINER_CPU_LOAD,
+        UUID.randomUUID(),
+        MonitorConfig(containerId, 90f.toFractionalValue(), inertia)
+    )
+
+    private fun inputWithContainersWithoutStats(vararg ids: String): MonitorInputCreator {
+        val input = mockk<MonitorInput>()
+        every { input.containers } returns ids.map { container(it, it) }
+        every { input.containerStats } returns emptyList()
+        val creator = mockk<MonitorInputCreator>(relaxed = true)
+        every { creator.createInput(any()) } returns input
+        return creator
+    }
+
+    @Test
+    fun `drops every monitor whose item is gone in one run and keeps those without a reading`() {
+        // Given
+        val gone = listOf(containerCpuMonitor("gone-1"), containerCpuMonitor("gone-2"))
+        val withoutReading = containerCpuMonitor("web")
+        val repository = mockk<MonitorRepository>(relaxed = true)
+        every { repository.read() } returns gone + withoutReading
+        val manager = manager(repository, monitorInputCreator = inputWithContainersWithoutStats("web"))
+
+        // When
+        manager.run()
+
+        // Then
+        manager.getAll() shouldBe listOf(withoutReading)
+    }
+
+    @Test
+    fun `updates a monitor that has no reading right now`() {
+        // Given
+        val monitor = containerCpuMonitor("web")
+        val repository = mockk<MonitorRepository>(relaxed = true)
+        every { repository.read() } returns listOf(monitor)
+        val manager = manager(repository, monitorInputCreator = inputWithContainersWithoutStats("web"))
+
+        // When
+        manager.update(monitor.id, null, 50f.toFractionalValue())
+
+        // Then
+        manager.getById(monitor.id)?.config?.threshold shouldBe 50f.toFractionalValue()
+    }
+
+    @Test
+    fun `still hands out the readable items when one of them cannot be read`() {
+        // Given
+        val unreadable = containerCpuMonitor("unreadable")
+        val readable = containerCpuMonitor("web")
+        val item = MonitorableItem(
+            id = "web",
+            name = "web",
+            description = null,
+            maxValue = 100f.toFractionalValue(),
+            currentValue = 5f.toFractionalValue(),
+            type = Monitor.Type.CONTAINER_CPU_LOAD
+        )
+        val repository = mockk<MonitorRepository>(relaxed = true)
+        every { repository.read() } returns listOf(unreadable, readable)
+        val creator = mockk<MonitorInputCreator>(relaxed = true)
+        every { creator.getMonitorableItemForMonitor(unreadable) } throws NoSuchElementException()
+        every { creator.getMonitorableItemForMonitor(readable) } returns item
+        val manager = manager(repository, monitorInputCreator = creator)
+
+        // When
+        val items = manager.getMonitorableItemsForMonitors(listOf(unreadable.id, readable.id))
+
+        // Then
+        items shouldBe listOf(readable.id to item)
     }
 
     @Test

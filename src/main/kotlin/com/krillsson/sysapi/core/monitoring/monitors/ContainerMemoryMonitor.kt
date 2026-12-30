@@ -28,7 +28,7 @@ class ContainerMemoryMonitor(
     }
 
     override fun selectValue(event: MonitorInput): MonitoredValue.NumericalValue? {
-        return selector(event.containers, event.containerStats, config.monitoredItemId)
+        return selector(event.containers.orEmpty(), event.containerStats, config.monitoredItemId)
     }
 
     override fun maxValue(input: MonitorMaxValueInput): MonitoredValue.NumericalValue? {

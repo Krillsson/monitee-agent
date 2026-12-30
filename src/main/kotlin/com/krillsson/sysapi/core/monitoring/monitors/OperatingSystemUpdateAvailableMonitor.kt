@@ -14,8 +14,6 @@ class OperatingSystemUpdateAvailableMonitor(
 ) : Monitor<MonitoredValue.ConditionalValue>() {
     override val type: Type = Type.OPERATING_SYSTEM_UPDATE_AVAILABLE
 
-    override fun canEvaluate(input: MonitorInput): Boolean = input.operatingSystemUpdate != null
-
     override fun selectValue(event: MonitorInput): MonitoredValue.ConditionalValue? =
         event.operatingSystemUpdate?.let { (!it.isUpdateAvailable).toConditionalValue() }
 

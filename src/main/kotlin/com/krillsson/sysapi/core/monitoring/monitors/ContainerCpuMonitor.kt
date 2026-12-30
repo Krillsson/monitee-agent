@@ -28,7 +28,7 @@ class ContainerCpuMonitor(
     }
 
     override fun selectValue(event: MonitorInput): MonitoredValue.FractionalValue? {
-        return selector(event.containers, event.containerStats, config.monitoredItemId)
+        return selector(event.containers.orEmpty(), event.containerStats, config.monitoredItemId)
     }
 
     override fun maxValue(input: MonitorMaxValueInput): MonitoredValue.FractionalValue? {

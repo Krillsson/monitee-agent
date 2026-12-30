@@ -14,8 +14,6 @@ class ProxmoxGuestMemoryMonitor(
 ) : Monitor<MonitoredValue.NumericalValue>() {
     override val type: Type = Type.PROXMOX_GUEST_MEMORY_USED
 
-    override fun canEvaluate(input: MonitorInput): Boolean = input.proxmoxGuests != null
-
     override fun selectValue(event: MonitorInput): MonitoredValue.NumericalValue? =
         event.proxmoxGuests?.firstOrNull { it.id == config.monitoredItemId }
             ?.let { (it.metrics?.memoryUsage?.usageBytes ?: 0L).toNumericalValue() }
