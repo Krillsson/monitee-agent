@@ -15,6 +15,7 @@
 - Fix: updating a container that adds capabilities keeps them instead of failing with `unknown capability: "CAP_"`.
 - Fix: a container whose image tag now points at another image reports the image it was created from and can be checked and updated again.
 - Fix: UPS load, power, charge and runtime are no longer null when NUT reports them with decimals.
+- Fix: a `CONNECTIVITY` monitor is no longer removed when it runs before the first connectivity check has completed.
 
 ### 0.52.0
 

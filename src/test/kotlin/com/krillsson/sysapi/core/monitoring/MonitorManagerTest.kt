@@ -3,6 +3,7 @@ package com.krillsson.sysapi.core.monitoring
 import com.krillsson.sysapi.core.check.CHECK_ID
 import com.krillsson.sysapi.core.check.CheckResult
 import com.krillsson.sysapi.core.check.CheckType
+import com.krillsson.sysapi.core.connectivity.ConnectivityCheckService
 import com.krillsson.sysapi.core.domain.event.OngoingEvent
 import com.krillsson.sysapi.core.domain.filesystem.FileSystemLoad
 import com.krillsson.sysapi.core.monitoring.event.EventManager
@@ -347,6 +348,29 @@ class MonitorManagerTest {
         keptWhileUnavailable shouldBe monitor
         manager.getById(monitor.id) shouldBe null
         verify(exactly = 1) { missingChecker.reportItemMissing(monitor) }
+    }
+
+    @Test
+    fun `keeps a restored connectivity monitor when it runs before the first connectivity check`() {
+        // Given
+        val monitor = MonitorFactory(Clock.systemUTC()).createMonitor(
+            Monitor.Type.CONNECTIVITY,
+            UUID.randomUUID(),
+            MonitorConfig(null, true.toConditionalValue(), inertia)
+        )
+        val repository = mockk<MonitorRepository>(relaxed = true)
+        every { repository.read() } returns listOf(monitor)
+        val input = mockk<MonitorInput>()
+        every { input.load.connectivity } returns ConnectivityCheckService.defaultConnectivity
+        val creator = mockk<MonitorInputCreator>(relaxed = true)
+        every { creator.createInput(any()) } returns input
+        val manager = manager(repository, monitorInputCreator = creator)
+
+        // When
+        manager.run()
+
+        // Then
+        manager.getById(monitor.id) shouldBe monitor
     }
 
     @Test
