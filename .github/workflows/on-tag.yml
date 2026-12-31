@@ -31,10 +31,7 @@ jobs:
         with:
           ref: refs/tags/${{ env.RELEASE_TAG }}
       - name: Extract changelog for version
-        run: |
-          TAG="${{ env.RELEASE_TAG }}"
-          ESCAPED_TAG=$(echo "$TAG" | sed 's/\./\\./g')
-          awk "/^### ${ESCAPED_TAG}\$/{found=1; next} found && /^### /{exit} found{print}" CHANGES.md > release-notes.md
+        run: .github/release-notes.sh "$RELEASE_TAG" > release-notes.md
       - name: Download shadow-dist artifact
         uses: actions/download-artifact@v4
         with:
@@ -68,7 +65,7 @@ jobs:
           mv staging/deb/*.deb release-artifacts/
           mv staging/desktop/*.deb staging/desktop/*.rpm release-artifacts/
           mv staging/win/*.exe release-artifacts/
-          mv staging/mac/*.dmg release-artifacts/
+          mv staging/mac/*.dmg staging/mac/appcast.xml release-artifacts/
       - name: Create draft release
         run: |
           TAG="${{ env.RELEASE_TAG }}"
@@ -80,6 +77,7 @@ jobs:
             release-artifacts/*.deb \
             release-artifacts/*.rpm \
             release-artifacts/*.exe \
-            release-artifacts/*.dmg
+            release-artifacts/*.dmg \
+            release-artifacts/appcast.xml
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

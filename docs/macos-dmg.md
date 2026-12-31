@@ -8,4 +8,6 @@ The first time it opens, the menu bar app adds the agent as a service. macOS ask
 
 Edit the user & password in */Library/Application Support/Monitee Agent/config/configuration.yml* (it is readable by root only, so use `sudo`), then restart the agent from the menu bar app. Logs are in */Library/Logs/monitee-agent*.
 
+The menu bar app tells you when there is a new version and installs it, agent included, when you choose *Update*.
+
 To remove it, stop the agent from the menu bar app before moving *Monitee Agent* to the Trash.

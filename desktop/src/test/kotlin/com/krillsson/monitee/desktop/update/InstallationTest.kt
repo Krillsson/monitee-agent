@@ -3,6 +3,7 @@ package com.krillsson.monitee.desktop.update
 import com.krillsson.monitee.process.CommandResult
 import com.krillsson.monitee.process.CommandRunner
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
@@ -117,12 +118,26 @@ class InstallationTest {
     }
 
     @Test
-    fun `leaves macOS alone`() {
+    fun `leaves a Mac app without Sparkle alone`() {
         // When
         val installation = Installation.detect("Mac OS X", "aarch64", "/Applications/Monitee Agent.app/Contents/MacOS/Monitee Agent", runner(emptyMap()))
 
         // Then
         installation shouldBe Installation.Unmanaged
+    }
+
+    @Test
+    fun `updates a Mac app that has Sparkle with it`(@TempDir directory: Path) {
+        // Given
+        val contents = directory.resolve("Monitee Agent.app/Contents")
+        Files.createDirectories(contents.resolve("Frameworks"))
+        Files.createFile(contents.resolve("Frameworks/libmonitee-sparkle.dylib"))
+
+        // When
+        val installation = Installation.detect("Mac OS X", "aarch64", contents.resolve("MacOS/monitee-desktop").toString(), runner(emptyMap()))
+
+        // Then
+        installation.shouldBeInstanceOf<Installation.MacApp>()
     }
 
     @Test

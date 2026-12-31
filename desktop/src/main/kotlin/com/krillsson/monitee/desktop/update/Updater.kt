@@ -34,11 +34,18 @@ class Updater(
     private val browser: Browser
 ) {
 
-    fun update(version: ReleaseVersion): UpdateOutcome =
-        when (val plan = planUpdate(installation, version, releases.release(version))) {
+    fun update(version: ReleaseVersion): UpdateOutcome = when (installation) {
+        is Installation.MacApp -> sparkle(installation.sparkle)
+        else -> when (val plan = planUpdate(installation, version, releases.release(version))) {
             is UpdatePlan.OpenPage -> openPage(plan.url)
             is UpdatePlan.Install -> install(plan.assets)
         }
+    }
+
+    private fun sparkle(sparkle: Sparkle): UpdateOutcome = when {
+        sparkle.checkForUpdates() -> UpdateOutcome.InstallerStarted
+        else -> UpdateOutcome.Failed("Could not start the updater")
+    }
 
     private fun openPage(url: String): UpdateOutcome {
         val result = runner.run(browser.command(url))

@@ -40,6 +40,12 @@ sealed interface Installation {
         override fun installCommand(files: List<Path>) = listOf("pkexec") + packageManager + files.map { it.toString() }
     }
 
+    data class MacApp(val sparkle: Sparkle) : Installation {
+        override fun assetNames(version: ReleaseVersion) = emptyList<String>()
+
+        override fun installCommand(files: List<Path>) = emptyList<String>()
+    }
+
     data object Unmanaged : Installation {
         override fun assetNames(version: ReleaseVersion) = emptyList<String>()
 
@@ -62,6 +68,7 @@ sealed interface Installation {
             return when {
                 os.startsWith("windows") -> windows(appPath)
                 os.startsWith("linux") -> linux(arm, runner, isOnPath)
+                os.startsWith("mac") -> Sparkle.library(appPath)?.let { MacApp(SparkleBridge(it)) } ?: Unmanaged
                 else -> Unmanaged
             }
         }

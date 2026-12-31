@@ -12,6 +12,7 @@ import com.krillsson.monitee.desktop.agent.LocalApiClient
 import com.krillsson.monitee.desktop.service.AppFirstLaunch
 import com.krillsson.monitee.desktop.service.AppServiceController
 import com.krillsson.monitee.desktop.service.LaunchdServiceController
+import com.krillsson.monitee.desktop.service.OutdatedAgent
 import com.krillsson.monitee.desktop.service.PreferencesFirstLaunchStore
 import com.krillsson.monitee.desktop.service.ServiceAction
 import com.krillsson.monitee.desktop.service.ServiceController
@@ -63,6 +64,7 @@ fun main() {
         browser = Browser(osName)
     )
     val currentVersion = ReleaseVersion.ofThisApp()
+    val outdatedAgent = OutdatedAgent(controller, currentVersion)
 
     application {
         var windowOpen by remember { mutableStateOf(!trayAvailable) }
@@ -85,6 +87,12 @@ fun main() {
                     pendingAction = null
                     poller.refreshNow()
                 }
+            }
+        }
+
+        LaunchedEffect(status) {
+            if (outdatedAgent.needsRestart(status)) {
+                perform(ServiceAction.RESTART)
             }
         }
 

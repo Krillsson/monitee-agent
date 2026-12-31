@@ -145,6 +145,22 @@ class UpdaterTest {
         started.single().take(4) shouldBe listOf("cmd", "/c", "start", "\"\"")
     }
 
+    @ParameterizedTest
+    @CsvSource("true, ", "false, Could not start the updater")
+    fun `leaves the update of the Mac app to Sparkle`(started: Boolean, failure: String?) {
+        // Given
+        var checks = 0
+        val sparkle = Sparkle { checks++; started }
+        val updater = Updater(Installation.MacApp(sparkle), mockk(), { error("not installed") }, { error("not started") }, Browser("Mac OS X"))
+
+        // When
+        val outcome = updater.update(version)
+
+        // Then
+        checks shouldBe 1
+        outcome shouldBe (failure?.let(UpdateOutcome::Failed) ?: UpdateOutcome.InstallerStarted)
+    }
+
     @Test
     fun `opens the release page in the browser when it cannot install`() {
         // Given

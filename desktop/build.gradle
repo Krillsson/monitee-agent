@@ -110,18 +110,30 @@ compose.desktop {
 
 def appImage = layout.buildDirectory.dir('compose/binaries/main/app/monitee-desktop')
 
-tasks.register('packageMacDmg', Exec) {
-    description = 'Builds Monitee-Agent-<version>.dmg with the tray app and the agent, signed when MACOS_SIGNING_IDENTITY is set'
+def macApp = layout.buildDirectory.dir('mac-app')
+
+tasks.register('assembleMacApp', Exec) {
+    description = 'Builds an unsigned Monitee Agent.app with the tray app, the agent and Sparkle'
     dependsOn 'createDistributable', ':sysapi:macAppAgent'
-    def output = layout.buildDirectory.dir('dmg')
+    doNotTrackState('the app is put together from scratch every time')
+    executable 'bash'
+    args file('src/macos/assemble-app.sh'),
+            layout.buildDirectory.dir('compose/binaries/main/app/monitee-desktop.app').get().asFile,
+            project(':sysapi').layout.buildDirectory.dir('mac-agent').get().asFile,
+            macApp.get().asFile,
+            project.version.toString()
+}
+
+tasks.register('packageMacDmg', Exec) {
+    description = 'Builds Monitee-Agent-<version>.dmg, signed when MACOS_SIGNING_IDENTITY is set'
+    dependsOn 'assembleMacApp'
     doNotTrackState('signing and notarizing has to run every time')
     executable 'bash'
     args file('src/macos/package-dmg.sh'),
-            layout.buildDirectory.dir('compose/binaries/main/app/monitee-desktop.app').get().asFile,
-            project(':sysapi').layout.buildDirectory.dir('mac-agent').get().asFile,
-            output.get().asFile,
-            project.version.toString()
+            new File(macApp.get().asFile, 'Monitee Agent.app'),
+            layout.buildDirectory.dir('dmg').get().asFile
 }
+
 def arm = System.getProperty('os.arch') in ['aarch64', 'arm64']
 
 ospackage {
