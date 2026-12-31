@@ -97,9 +97,10 @@ sign "$app"
 codesign --verify --deep --strict "$app"
 
 echo "Building $dmg"
-ln -s /Applications "$stage/Applications"
-hdiutil create -volname "$name" -srcfolder "$stage" -ov -format UDZO "$dmg" > /dev/null
-rm -rf "$stage"
+python3 -m venv "$out/venv"
+"$out/venv/bin/pip" install --quiet --disable-pip-version-check --only-binary :all: --require-hashes -r "$here/dmg/requirements.txt"
+"$out/venv/bin/dmgbuild" -s "$here/dmg/settings.py" -D app="$app" -D background="$here/dmg/background.png" "$name" "$dmg" > /dev/null
+rm -rf "$stage" "$out/venv"
 if [ "$identity" != "-" ]; then
     codesign --force --timestamp --sign "$identity" "$dmg"
 fi
