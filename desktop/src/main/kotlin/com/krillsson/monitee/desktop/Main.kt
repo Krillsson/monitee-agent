@@ -42,6 +42,7 @@ private val POLL_IN_TRAY = Duration.ofSeconds(10)
 private const val INSTALL_TIMEOUT_SECONDS = 30L * 60
 
 fun main() {
+    System.setProperty("apple.awt.application.appearance", "system")
     val runner = ProcessCommandRunner()
     val appPath: String? = System.getProperty("jpackage.app-path")
     val zipServiceInstalled = File(LaunchdServiceController.PLIST).exists()
@@ -122,6 +123,7 @@ fun main() {
         if (trayAvailable) {
             AgentTray(
                 status,
+                monochrome = osName.lowercase().startsWith("mac"),
                 onOpen = openWindow,
                 onAction = perform,
                 offeredUpdate = update,

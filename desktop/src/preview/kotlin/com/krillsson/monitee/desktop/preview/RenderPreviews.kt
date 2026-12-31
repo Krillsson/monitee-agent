@@ -25,7 +25,7 @@ import com.krillsson.monitee.desktop.ui.MoniteeTheme
 import com.krillsson.monitee.desktop.ui.PairingCode
 import com.krillsson.monitee.desktop.ui.StatusScreen
 import com.krillsson.monitee.desktop.ui.TrayGlyph
-import com.krillsson.monitee.desktop.ui.color
+import com.krillsson.monitee.desktop.ui.trayBadge
 import com.krillsson.monitee.desktop.ui.trayInk
 import com.krillsson.monitee.desktop.update.ReleaseVersion
 import com.krillsson.monitee.desktop.update.UpdateProgress
@@ -95,7 +95,8 @@ fun main(args: Array<String>) {
                 MoniteeTheme(dark) { WindowContent(preview) }
             }
         }
-        render(File(output, "tray-$theme.png"), 360, 44) { TrayStrip(dark) }
+        render(File(output, "tray-$theme.png"), 360, 44) { TrayStrip(dark, monochrome = false) }
+        render(File(output, "tray-macos-$theme.png"), 360, 44) { TrayStrip(dark, monochrome = true) }
     }
     println("Rendered previews to ${output.absolutePath}")
 }
@@ -120,7 +121,7 @@ private fun WindowContent(preview: WindowPreview) {
 }
 
 @Composable
-private fun TrayStrip(dark: Boolean) {
+private fun TrayStrip(dark: Boolean, monochrome: Boolean) {
     val background = if (dark) Color(0xFF2B2B2B) else Color(0xFFECECEC)
     Row(
         Modifier.fillMaxSize().background(background).padding(horizontal = 12.dp),
@@ -130,7 +131,7 @@ private fun TrayStrip(dark: Boolean) {
         listOf(DisplayStatus.RUNNING, DisplayStatus.STARTING, DisplayStatus.FAILED, DisplayStatus.STOPPED).forEach { status ->
             listOf(false, true).forEach { update ->
                 Box(Modifier.size(22.dp)) {
-                    TrayGlyph(trayInk(dark), status.color(), updateAvailable = update, modifier = Modifier.fillMaxSize())
+                    TrayGlyph(trayInk(dark), status.trayBadge(trayInk(dark), monochrome), updateAvailable = update, modifier = Modifier.fillMaxSize())
                 }
             }
         }

@@ -14,6 +14,7 @@ import dev.nucleusframework.tray.utils.isMenuBarInDarkMode
 @Composable
 fun AgentTray(
     status: AgentStatus,
+    monochrome: Boolean,
     onOpen: () -> Unit,
     onAction: (ServiceAction) -> Unit,
     offeredUpdate: ReleaseVersion?,
@@ -24,7 +25,7 @@ fun AgentTray(
     val actions = status.service.actions()
     val ink = trayInk(isMenuBarInDarkMode())
     Tray(
-        iconContent = { TrayGlyph(ink, status.display.color(), updateAvailable = offeredUpdate != null, modifier = Modifier.fillMaxSize()) },
+        iconContent = { TrayGlyph(ink, status.display.trayBadge(ink, monochrome), updateAvailable = offeredUpdate != null, modifier = Modifier.fillMaxSize()) },
         tooltip = trayTooltip(status, offeredUpdate),
         primaryAction = onOpen
     ) {
