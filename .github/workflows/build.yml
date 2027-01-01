@@ -13,6 +13,9 @@ env:
   IMAGE_TAG: ${{ inputs.release-tag != '' && 'latest' || 'nightly' }}
   RELEASE_PROPERTIES: ${{ inputs.release-tag != '' && format('-PbuildType=release -PsemVerTag={0}', inputs.release-tag) || '' }}
 
+permissions:
+  contents: read
+
 jobs:
   test:
     name: Run unit tests
@@ -265,7 +268,7 @@ jobs:
     if: inputs.release-tag != ''
     uses: ./.github/workflows/macos-dmg.yml
     with:
-      ref: ${{ format('refs/tags/{0}', inputs.release-tag) }}
+      release-tag: ${{ inputs.release-tag }}
     secrets: inherit
 
   cmd:

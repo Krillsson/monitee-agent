@@ -7,6 +7,10 @@ on:
     branches:
       - master
       - 'feature/#495_**'
+
+permissions:
+  contents: read
+
 jobs:
   build:
     uses: ./.github/workflows/build.yml

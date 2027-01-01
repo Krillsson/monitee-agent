@@ -4,12 +4,18 @@ run-name: Build, sign and notarize the macOS dmg
 on:
   workflow_call:
     inputs:
-      ref:
-        description: 'Ref to build the dmg from, or empty for the current ref'
+      release-tag:
+        description: 'Tag to release, or empty to build the current ref'
         required: false
         type: string
         default: ''
   workflow_dispatch:
+
+env:
+  CHECKOUT_REF: ${{ inputs.release-tag != '' && format('refs/tags/{0}', inputs.release-tag) || '' }}
+
+permissions:
+  contents: read
 
 # The app is built without any secrets, and the job that has them compiles nothing but small scripts
 jobs:
@@ -19,13 +25,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ env.CHECKOUT_REF }}
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '21'
-          cache: 'gradle'
       - name: Build the app
         run: |
           ./gradlew :desktop:assembleMacApp
@@ -44,7 +49,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ env.CHECKOUT_REF }}
           persist-credentials: false
       - name: Download the unsigned app
         uses: actions/download-artifact@v4
@@ -100,9 +105,9 @@ jobs:
       - name: Write the update feed
         env:
           SPARKLE_PRIVATE_KEY: ${{ secrets.MACOS_SPARKLE_PRIVATE_KEY }}
-          RELEASE_REF: ${{ inputs.ref }}
+          RELEASE_TAG: ${{ inputs.release-tag }}
         run: |
-          if [ -z "$SPARKLE_PRIVATE_KEY" ] && [ -z "$RELEASE_REF" ]; then
+          if [ -z "$SPARKLE_PRIVATE_KEY" ] && [ -z "$RELEASE_TAG" ]; then
             echo "No Sparkle key, the dmg has no update feed"
             exit 0
           fi
