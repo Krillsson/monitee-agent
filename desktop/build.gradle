@@ -21,6 +21,7 @@ dependencies {
     implementation project(':common')
     implementation compose.desktop.currentOs
     implementation compose.material3
+    implementation 'dev.nucleusframework:nucleus.core-runtime:3.0.9'
     implementation 'dev.nucleusframework:nucleus.tray:3.0.9'
     implementation 'dev.nucleusframework:nucleus.notification-common:3.0.9'
     implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0'
@@ -152,7 +153,7 @@ ospackage {
         from('src/linux/applications')
     }
     into('/etc/xdg/autostart') {
-        from('src/linux/applications')
+        from('src/linux/autostart')
     }
     into('/usr/share/polkit-1/rules.d') {
         from('src/linux/polkit')

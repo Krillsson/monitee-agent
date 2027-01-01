@@ -33,6 +33,9 @@ import com.krillsson.monitee.desktop.update.Updater
 import com.krillsson.monitee.desktop.update.offeredUpdate
 import com.krillsson.monitee.process.ProcessCommandRunner
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -42,8 +45,15 @@ private val POLL_WHILE_OPEN = Duration.ofSeconds(2)
 private val POLL_IN_TRAY = Duration.ofSeconds(10)
 private const val INSTALL_TIMEOUT_SECONDS = 30L * 60
 
-fun main() {
+fun main(args: Array<String>) {
     System.setProperty("apple.awt.application.appearance", "system")
+    val openRequests = MutableStateFlow(0)
+    if (Launch.isOnlyInstance(System.getProperty("os.name")) { openRequests.update { it + 1 } }) {
+        runApp(args.toList(), openRequests)
+    }
+}
+
+private fun runApp(args: List<String>, openRequests: StateFlow<Int>) {
     val runner = ProcessCommandRunner()
     val appPath: String? = System.getProperty("jpackage.app-path")
     val zipServiceInstalled = File(LaunchdServiceController.PLIST).exists()
@@ -67,7 +77,9 @@ fun main() {
     val outdatedAgent = OutdatedAgent(controller, currentVersion)
 
     application {
-        var windowOpen by remember { mutableStateOf(!trayAvailable) }
+        var windowOpen by remember { mutableStateOf(Launch.opensWindow(args, osName, trayAvailable)) }
+        var focusRequests by remember { mutableStateOf(0) }
+        val openRequested by openRequests.collectAsState()
         var actionError by remember { mutableStateOf<String?>(null) }
         var pendingAction by remember { mutableStateOf<ServiceAction?>(null) }
         var updateProgress by remember { mutableStateOf<UpdateProgress>(UpdateProgress.Idle) }
@@ -106,6 +118,7 @@ fun main() {
                         else -> UpdateProgress.Idle
                     }
                     if (outcome == UpdateOutcome.Installed) {
+                        Launch.handOverToNextInstance()
                         appPath?.let { starter.start(listOf(it)) }
                         exitApplication()
                     }
@@ -113,7 +126,12 @@ fun main() {
             }
         }
 
-        val openWindow: () -> Unit = { windowOpen = true; poller.refreshNow() }
+        val openWindow: () -> Unit = { windowOpen = true; focusRequests++; poller.refreshNow() }
+        LaunchedEffect(openRequested) {
+            if (openRequested > 0) {
+                openWindow()
+            }
+        }
         val notifier = remember {
             UpdateNotifier(
                 PreferencesNotifiedVersionStore(),
@@ -142,6 +160,7 @@ fun main() {
         }
         if (windowOpen) {
             StatusWindow(
+                focusRequests = focusRequests,
                 status = status,
                 pendingAction = pendingAction,
                 actionError = actionError,

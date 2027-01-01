@@ -66,7 +66,7 @@ Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFile
 Name: "{autoprograms}\{#TrayName}"; Filename: "{app}\{#TrayFolder}\{#TrayExeName}"; AppUserModelID: "Krillsson.MoniteeAgent"; Components: tray
 
 [Registry]
-Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{#TrayName}"; ValueData: """{app}\{#TrayFolder}\{#TrayExeName}"""; Components: tray; Flags: uninsdeletevalue
+Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{#TrayName}"; ValueData: """{app}\{#TrayFolder}\{#TrayExeName}"" --in-tray"; Components: tray; Flags: uninsdeletevalue
 Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "{#TrayName}"; Components: not tray; Flags: deletevalue
 
 [Run]

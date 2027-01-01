@@ -41,7 +41,7 @@ Check $step 'installs the service' ($null -ne (Service))
 Check $step 'lets interactive users start and stop it' ((Sddl).Contains($ace))
 Check $step 'installs the agent' (Test-Path (Join-Path $app 'sysapi-launcher.ps1'))
 Check $step 'installs the tray app' (Test-Path $trayExe)
-Check $step 'starts the tray app at logon' ((TrayAutostart) -eq "`"$trayExe`"")
+Check $step 'starts the tray app at logon' ((TrayAutostart) -eq "`"$trayExe`" --in-tray")
 
 $status = Install 'agent'
 $step = 'upgrade to agent only'

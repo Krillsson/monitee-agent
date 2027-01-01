@@ -2,6 +2,7 @@ package com.krillsson.monitee.desktop.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,6 +28,7 @@ import java.time.ZonedDateTime
 
 @Composable
 fun StatusWindow(
+    focusRequests: Int,
     status: AgentStatus,
     pendingAction: ServiceAction?,
     actionError: String?,
@@ -47,6 +49,7 @@ fun StatusWindow(
         state = rememberWindowState(size = DpSize(420.dp, 680.dp))
     ) {
         window.minimumSize = Dimension(380, 480)
+        LaunchedEffect(focusRequests) { window.toFront() }
         MoniteeTheme(dark = isSystemInDarkTheme()) {
             StatusScreen(
                 status = status,
