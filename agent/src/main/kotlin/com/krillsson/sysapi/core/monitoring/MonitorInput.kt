@@ -16,7 +16,7 @@ import com.krillsson.sysapi.windows.services.WindowsService
 
 class MonitorInput(
     val load: SystemLoad,
-    val containers: List<Container>,
+    val containers: List<Container>?,
     val containerStats: List<ContainerMetrics>,
     val containerImageUpdates: List<ContainerImageUpdate>,
     val checkResults: List<CheckResult>,

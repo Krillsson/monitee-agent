@@ -1,5 +1,7 @@
 package com.krillsson.sysapi.bash
 
+import com.krillsson.monitee.process.CommandResult
+import com.krillsson.monitee.process.CommandRunner
 import io.kotest.matchers.shouldBe
 import io.mockk.mockk
 import org.junit.jupiter.api.Test
@@ -85,5 +87,17 @@ class UpscTest {
         output.ups.realPowerLoadWatts shouldBe 21
         output.battery.chargePercent shouldBe 100
         output.battery.runtime shouldBe 1380.seconds
+    }
+
+    @Test
+    fun `lists no devices when the server cannot be reached`() {
+        // Given
+        val runner = CommandRunner { CommandResult(1, stdout = "", stderr = "Error: Connection failure: Connection refused") }
+
+        // When
+        val devices = Upsc(runner).upsDevices("localhost", 3493).devices
+
+        // Then
+        devices shouldBe emptyList()
     }
 }

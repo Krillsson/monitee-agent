@@ -19,8 +19,6 @@ class SystemdServiceFailedMonitor(
         fun SystemCtl.ListServicesOutput.Item.hasNotFailed() = active != "failed"
     }
 
-    override fun canEvaluate(input: MonitorInput): Boolean = input.systemdServices != null
-
     override fun selectValue(event: MonitorInput): MonitoredValue.ConditionalValue? =
         event.systemdServices?.firstOrNull { it.unit == config.monitoredItemId }?.hasNotFailed()?.toConditionalValue()
 

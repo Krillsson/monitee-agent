@@ -30,7 +30,7 @@ class ContainerRunningMonitor(
     }
 
     override fun selectValue(event: MonitorInput): MonitoredValue.ConditionalValue? {
-        return selector(event.containers, event.containerStats, config.monitoredItemId)
+        return selector(event.containers.orEmpty(), event.containerStats, config.monitoredItemId)
     }
 
     override fun maxValue(input: MonitorMaxValueInput): MonitoredValue.ConditionalValue? {

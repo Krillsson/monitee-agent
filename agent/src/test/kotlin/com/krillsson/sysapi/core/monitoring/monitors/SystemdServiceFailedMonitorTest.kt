@@ -5,6 +5,7 @@ import com.krillsson.sysapi.core.monitoring.Monitor
 import com.krillsson.sysapi.core.monitoring.MonitorConfig
 import com.krillsson.sysapi.core.monitoring.MonitorInput
 import com.krillsson.sysapi.core.monitoring.MonitoredValue
+import com.krillsson.sysapi.core.monitoring.isItemMissing
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.mockk.every
@@ -67,11 +68,11 @@ class SystemdServiceFailedMonitorTest {
     }
 
     @Test
-    fun `is not evaluated while systemd is unavailable`() {
+    fun `is kept while systemd is unavailable`() {
         // When
-        val evaluated = monitor.canEvaluate(input(null))
+        val missing = input(null).isItemMissing(monitor)
 
         // Then
-        evaluated shouldBe false
+        missing shouldBe false
     }
 }

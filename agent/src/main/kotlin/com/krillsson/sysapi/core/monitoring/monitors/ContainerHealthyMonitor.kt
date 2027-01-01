@@ -23,7 +23,7 @@ class ContainerHealthyMonitor(
     }
 
     override fun selectValue(event: MonitorInput): MonitoredValue.ConditionalValue? =
-        event.containers.firstOrNull { it.id.equals(config.monitoredItemId, ignoreCase = true) }?.isHealthy()?.toConditionalValue()
+        event.containers?.firstOrNull { it.id.equals(config.monitoredItemId, ignoreCase = true) }?.isHealthy()?.toConditionalValue()
 
     override fun maxValue(input: MonitorMaxValueInput): MonitoredValue.ConditionalValue = MonitoredValue.ConditionalValue(true)
 

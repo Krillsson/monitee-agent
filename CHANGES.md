@@ -18,6 +18,8 @@
 - Fix: updating a container that adds capabilities keeps them instead of failing with `unknown capability: "CAP_"`.
 - Fix: a container whose image tag now points at another image reports the image it was created from and can be checked and updated again.
 - Fix: UPS load, power, charge and runtime are no longer null when NUT reports them with decimals.
+- Fix: a monitor is only removed once the item it watches is gone, not when there is no reading for it yet or its source is unavailable.
+- Fix: a UPS named `Error` is no longer listed while the NUT server cannot be reached.
 
 ### 0.52.0
 

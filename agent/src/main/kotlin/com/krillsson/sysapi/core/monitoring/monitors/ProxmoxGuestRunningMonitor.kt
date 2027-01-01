@@ -15,8 +15,6 @@ class ProxmoxGuestRunningMonitor(
 ) : Monitor<MonitoredValue.ConditionalValue>() {
     override val type: Type = Type.PROXMOX_GUEST_RUNNING
 
-    override fun canEvaluate(input: MonitorInput): Boolean = input.proxmoxGuests != null
-
     override fun selectValue(event: MonitorInput): MonitoredValue.ConditionalValue? =
         event.proxmoxGuests?.firstOrNull { it.id == config.monitoredItemId }
             ?.let { (it.status == ProxmoxGuestStatus.RUNNING).toConditionalValue() }

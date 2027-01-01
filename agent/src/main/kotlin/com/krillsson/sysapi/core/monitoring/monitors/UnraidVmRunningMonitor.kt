@@ -14,8 +14,6 @@ class UnraidVmRunningMonitor(
 ) : Monitor<MonitoredValue.ConditionalValue>() {
     override val type: Type = Type.UNRAID_VM_RUNNING
 
-    override fun canEvaluate(input: MonitorInput): Boolean = input.unraidVms != null
-
     override fun selectValue(event: MonitorInput): MonitoredValue.ConditionalValue? =
         event.unraidVms?.firstOrNull { it.id == config.monitoredItemId }?.isRunning()?.toConditionalValue()
 

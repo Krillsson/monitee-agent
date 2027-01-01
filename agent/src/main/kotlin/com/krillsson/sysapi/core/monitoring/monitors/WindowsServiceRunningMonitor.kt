@@ -15,8 +15,6 @@ class WindowsServiceRunningMonitor(
 ) : Monitor<MonitoredValue.ConditionalValue>() {
     override val type: Type = Type.WINDOWS_SERVICE_RUNNING
 
-    override fun canEvaluate(input: MonitorInput): Boolean = input.windowsServices != null
-
     override fun selectValue(event: MonitorInput): MonitoredValue.ConditionalValue? =
         event.windowsServices?.firstOrNull { it.name == config.monitoredItemId }
             ?.let { (it.state == WindowsService.State.RUNNING).toConditionalValue() }

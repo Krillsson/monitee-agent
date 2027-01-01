@@ -50,23 +50,21 @@ class MonitorManager(
     private lateinit var activeMonitors: MutableMap<UUID, Pair<MonitorMechanism, Monitor<MonitoredValue>>>
 
     private fun checkMonitors(metricQueryEvent: MonitorInput) {
-        activeMonitors.values.forEach { (mechanism, monitor) ->
-            if (!monitor.canEvaluate(metricQueryEvent)) {
-                return@forEach
-            }
+        activeMonitors.values.toList().forEach { (mechanism, monitor) ->
             val value = monitor.selectValue(metricQueryEvent)
-            if (value != null) {
-                val outcome = mechanism.check(
+            when {
+                value != null -> mechanism.check(
                     monitor,
                     monitor.config,
                     value,
                     monitor.levelFor(value)
-                )
-                outcome?.let {
+                )?.let {
                     eventManager.add(it.event, notifyOrRecord(it, monitor))
                 }
+
+                metricQueryEvent.isItemMissing(monitor) -> removeAsItemIsMissing(monitor)
+                else -> logger.debug("No reading for monitor {} {}", monitor.type.name, monitor.id)
             }
-            reportItemMissingForMonitor(monitor, value)
         }
     }
 
@@ -104,7 +102,7 @@ class MonitorManager(
 
     fun getMonitorableItemsForMonitors(ids: List<UUID>): List<Pair<UUID, MonitorableItem>> {
         return getAllById(ids).mapNotNull { monitor ->
-            monitorInputCreator.getMonitorableItemForMonitor(monitor)?.let {
+            monitorableItemOrNull(monitor)?.let {
                 monitor.id to it
             }
         }
@@ -158,7 +156,7 @@ class MonitorManager(
         )
         val updatedMonitor = monitorFactory.createMonitor(oldMonitor.type, oldMonitor.id, updatedConfig)
         validateWarningThreshold(updatedMonitor)
-        return if (validate(updatedMonitor)) {
+        return if (itemStillExists(updatedMonitor)) {
             register(updatedMonitor)
             persist()
             updatedMonitor.id
@@ -228,16 +226,14 @@ class MonitorManager(
         }
     }
 
-    private fun reportItemMissingForMonitor(monitor: Monitor<MonitoredValue>, value: MonitoredValue?) {
-        if (value == null) {
-            logger.warn("Removing monitor ${monitor.id} as its item ${monitor.type.name}:${monitor.config.monitoredItemId} is missing")
-            monitoredItemMissingChecker.reportItemMissing(monitor)
-            remove(monitor.id)
-        }
+    private fun removeAsItemIsMissing(monitor: Monitor<MonitoredValue>) {
+        logger.warn("Removing monitor ${monitor.id} as its item ${monitor.type.name}:${monitor.config.monitoredItemId} is missing")
+        monitoredItemMissingChecker.reportItemMissing(monitor)
+        remove(monitor.id)
     }
 
     private fun notifyOrRecord(outcome: MonitorMechanism.Outcome, monitor: Monitor<MonitoredValue>): Boolean {
-        val notification = outcome.event.asNotification(monitor.config, monitoredItemName(monitor))
+        val notification = outcome.event.asNotification(monitor.config, monitorableItemOrNull(monitor)?.name)
         return when {
             outcome.notify -> notificationManager.notify(notification)
             else -> {
@@ -247,10 +243,10 @@ class MonitorManager(
         }
     }
 
-    private fun monitoredItemName(monitor: Monitor<MonitoredValue>): String? = try {
-        monitorInputCreator.getMonitorableItemForMonitor(monitor)?.name
+    private fun monitorableItemOrNull(monitor: Monitor<MonitoredValue>): MonitorableItem? = try {
+        monitorInputCreator.getMonitorableItemForMonitor(monitor)
     } catch (exception: Exception) {
-        logger.debug("No name for the item of monitor {}", monitor.id, exception)
+        logger.debug("Could not read the item of monitor {}", monitor.id, exception)
         null
     }
 
@@ -277,6 +273,9 @@ class MonitorManager(
             input
         ) != null
     }
+
+    private fun itemStillExists(monitor: Monitor<MonitoredValue>): Boolean =
+        !monitorInputCreator.createInput(listOf(monitor)).isItemMissing(monitor)
 
     private fun Event.asNotification(config: MonitorConfig<out MonitoredValue>, monitoredItemName: String?): Notification {
         return when (this) {
