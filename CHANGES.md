@@ -1,25 +1,27 @@
 ### Unreleased
 
+### 0.53.0
+
+- Feature: a QR code in the startup log that the Monitee app can scan to add the server, configured under `pairing`.
+- Feature: Cross-platform tray/menubar app. Start/stop and update monitee-agent. Quality of life improvement for desktop GUI based computers.
+- Feature: `scripts/proxmox/monitee-agent.sh` installs the agent on a Proxmox VE host with its own read-only API token and a generated password. Docs [docs/proxmox.md](docs/proxmox.md)
 - Feature: a macOS dmg with the agent and a menu bar app that runs it as a service once you allow it in System Settings and installs new versions. Docs [docs/macos-dmg.md](docs/macos-dmg.md)
-- UPnP port forwarding is off in the shipped configuration and is skipped while `user.password` is the default one, which is logged as a warning at startup.
-- An address that fails to sign in ten times in a row is answered with 429 for five minutes.
+
+- Security: UPnP port forwarding is off in the default configuration and is skipped while `user.password` is the default one, which is logged as a warning at startup.
+- Security: An address that fails to sign in ten times in a row is answered with 429 for five minutes.
+- Security: The .deb installs `/opt/sys-api` owned by root and no longer writable by other users, with `config` and `data` readable by root only.
 - Feature: `SYSTEMD_SERVICE_FAILED`, `WINDOWS_SERVICE_RUNNING`, `CONTAINER_HEALTHY` and `CPU_IOWAIT` monitors, and `ioWaitPercentage` on `ProcessorMetrics`.
-- The .deb installs `/opt/sys-api` owned by root and no longer writable by other users, with `config` and `data` readable by root only.
 - Fix: `forwardHttpToHttps` redirects requests on the HTTP port to HTTPS.
-- `http.enabled=false` in `application.properties` stops the agent from listening on the HTTP port.
-- GraphQL queries nested deeper than 20 levels or selecting more than 1000 fields are refused, configurable with `graphQl.maxQueryDepth` and `graphQl.maxQueryComplexity`.
-- Update Kotlin to 2.4.
-- Update Spring Boot to 4.2.
+- Change: `http.enabled=false` in `application.properties` stops the agent from listening on the HTTP port.
+- Security: GraphQL queries nested deeper than 20 levels or selecting more than 1000 fields are refused, configurable with `graphQl.maxQueryDepth` and `graphQl.maxQueryComplexity`.
 - Fix: upgrading the .deb keeps your changes to `configuration.yml` and `application.properties`.
 - Fix: asking for a disk, filesystem or GPU that doesn't exist answers null instead of failing.
-- Feature: a QR code in the startup log that the Monitee app can scan to add the server, configured under `pairing`.
-- The agent finds its local address from the default route instead of opening a connection to google.com.
-- Feature: `scripts/proxmox/monitee-agent.sh` installs the agent on a Proxmox VE host with its own read-only API token and a generated password. Docs [docs/proxmox.md](docs/proxmox.md)
 - Fix: updating a container that adds capabilities keeps them instead of failing with `unknown capability: "CAP_"`.
 - Fix: a container whose image tag now points at another image reports the image it was created from and can be checked and updated again.
 - Fix: UPS load, power, charge and runtime are no longer null when NUT reports them with decimals.
 - Fix: a monitor is only removed once the item it watches is gone, not when there is no reading for it yet or its source is unavailable.
-- Fix: a UPS named `Error` is no longer listed while the NUT server cannot be reached.
+- Update Kotlin to 2.4.
+- Update Spring Boot to 4.2.
 
 ### 0.52.0
 
