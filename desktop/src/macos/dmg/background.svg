@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 440" width="660" height="440">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0A2E58"/>
+      <stop offset="0.54" stop-color="#2873B8"/>
+      <stop offset="1" stop-color="#2873B8"/>
+    </linearGradient>
+    <linearGradient id="fill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#78BBFF" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#78BBFF" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="1" fill="#fff"/>
+    </pattern>
+  </defs>
+  <rect width="660" height="440" fill="url(#sky)"/>
+  <rect width="660" height="440" fill="url(#dots)" opacity="0.1"/>
+  <path d="M0 372C50 372 60 344 110 344S170 366 220 366S280 318 330 318S390 350 440 350S510 306 560 306S620 334 660 330V440H0Z" fill="url(#fill)"/>
+  <path d="M0 372C50 372 60 344 110 344S170 366 220 366S280 318 330 318S390 350 440 350S510 306 560 306S620 334 660 330" fill="none" stroke="#78BBFF" stroke-opacity="0.45" stroke-width="2"/>
+  <path d="M302 180H356M338 162L356 180L338 198" fill="none" stroke="#fff" stroke-opacity="0.85" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

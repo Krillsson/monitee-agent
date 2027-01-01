@@ -13,6 +13,9 @@ env:
   IMAGE_TAG: ${{ inputs.release-tag != '' && 'latest' || 'nightly' }}
   RELEASE_PROPERTIES: ${{ inputs.release-tag != '' && format('-PbuildType=release -PsemVerTag={0}', inputs.release-tag) || '' }}
 
+permissions:
+  contents: read
+
 jobs:
   test:
     name: Run unit tests
@@ -30,14 +33,24 @@ jobs:
         run: ./gradlew test
       - name: Run launcher tests
         run: |
-          src/test/launcher/launcher-test.sh dash
-          src/test/launcher/launcher-test.sh bash
+          agent/src/test/launcher/launcher-test.sh dash
+          agent/src/test/launcher/launcher-test.sh bash
+      - name: Run macOS service script tests
+        run: |
+          agent/src/test/mac/service-test.sh dash
+          agent/src/test/mac/service-test.sh bash
+      - name: Run Windows service control tests
+        shell: pwsh
+        run: agent/src/test/win/service-control-test.ps1
       - name: Store test report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: test-results
-          path: build/reports/tests/test
+          path: |
+            agent/build/reports/tests/test
+            desktop/build/reports/tests/test
+            common/build/reports/tests/test
 
   native-linux:
     name: Build native binary (${{ matrix.platform }})
@@ -82,8 +95,8 @@ jobs:
         shell: bash
         run: |
           mkdir -p native-dist
-          cp build/native/nativeCompile/sysapi native-dist/
-          find build/native/nativeCompile -maxdepth 1 -name '*.so' -exec cp {} native-dist/ \;
+          cp agent/build/native/nativeCompile/sysapi native-dist/
+          find agent/build/native/nativeCompile -maxdepth 1 -name '*.so' -exec cp {} native-dist/ \;
           ls -la native-dist
       - name: Self-test the native binary
         shell: bash
@@ -121,8 +134,8 @@ jobs:
         shell: bash
         run: |
           mkdir -p native-dist
-          cp build/native/nativeCompile/sysapi.exe native-dist/
-          find build/native/nativeCompile -maxdepth 1 -name '*.dll' -exec cp {} native-dist/ \;
+          cp agent/build/native/nativeCompile/sysapi.exe native-dist/
+          find agent/build/native/nativeCompile -maxdepth 1 -name '*.dll' -exec cp {} native-dist/ \;
           cp "$JAVA_HOME/bin/vcruntime140.dll" "$JAVA_HOME/bin/vcruntime140_1.dll" native-dist/
           ls -la native-dist
       - name: Self-test the native binary
@@ -216,7 +229,7 @@ jobs:
       - name: Smoke test the installed service on the native runtime
         run: |
           sudo apt-get update
-          sudo apt-get install -y ./build/distributions/*.deb
+          sudo apt-get install -y ./agent/build/distributions/*.deb
           sudo journalctl -f -n 0 -u sys-api > service.log 2>&1 &
           sleep 1
           sudo systemctl start sys-api
@@ -227,7 +240,36 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: sys-api-debian-package
-          path: build/distributions/*.deb
+          path: agent/build/distributions/*.deb
+
+  desktop-linux:
+    name: Build desktop deb and rpm packages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CHECKOUT_REF }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'gradle'
+      - name: Build .deb and .rpm
+        run: ./gradlew :desktop:packageDesktopDeb :desktop:packageDesktopRpm
+      - name: Store desktop packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: monitee-desktop-linux-packages
+          path: |
+            desktop/build/distributions/*.deb
+            desktop/build/distributions/*.rpm
+
+  desktop-macos:
+    if: inputs.release-tag != ''
+    uses: ./.github/workflows/macos-dmg.yml
+    with:
+      release-tag: ${{ inputs.release-tag }}
+    secrets: inherit
 
   cmd:
     name: Build sys-API command line .zip
@@ -252,7 +294,7 @@ jobs:
         run: ./gradlew shadowDistZip -PnativeDir=native-dist
       - name: Smoke test the zip on the native runtime
         run: |
-          mkdir smoke && unzip -q build/distributions/*.zip -d smoke
+          mkdir smoke && unzip -q agent/build/distributions/*.zip -d smoke
           cd smoke/*/
           sh run.sh > ../../zip.log 2>&1 &
           cd ../..
@@ -261,7 +303,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: shadow-dist
-          path: build/distributions/*.zip
+          path: agent/build/distributions/*.zip
 
   win:
     name: Build on Windows
@@ -287,8 +329,11 @@ jobs:
       - name: Smoke test the launcher on the native runtime
         shell: pwsh
         run: ./.github/smoke-test-windows-launcher.ps1
+      - name: Install, upgrade and uninstall with the installer
+        shell: pwsh
+        run: ./.github/test-windows-installer.ps1
       - name: Store setup.exe artifact
         uses: actions/upload-artifact@v4
         with:
           name: windows-setup
-          path: build/*.exe
+          path: agent/build/*.exe

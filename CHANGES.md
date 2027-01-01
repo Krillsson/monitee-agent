@@ -1,5 +1,6 @@
 ### Unreleased
 
+- Feature: a macOS dmg with the agent and a menu bar app that runs it as a service once you allow it in System Settings and installs new versions. Docs [docs/macos-dmg.md](docs/macos-dmg.md)
 - UPnP port forwarding is off in the shipped configuration and is skipped while `user.password` is the default one, which is logged as a warning at startup.
 - An address that fails to sign in ten times in a row is answered with 429 for five minutes.
 - Feature: `SYSTEMD_SERVICE_FAILED`, `WINDOWS_SERVICE_RUNNING`, `CONTAINER_HEALTHY` and `CPU_IOWAIT` monitors, and `ioWaitPercentage` on `ProcessorMetrics`.
@@ -11,6 +12,8 @@
 - Update Spring Boot to 4.2.
 - Fix: upgrading the .deb keeps your changes to `configuration.yml` and `application.properties`.
 - Fix: asking for a disk, filesystem or GPU that doesn't exist answers null instead of failing.
+- Feature: a QR code in the startup log that the Monitee app can scan to add the server, configured under `pairing`.
+- The agent finds its local address from the default route instead of opening a connection to google.com.
 - Feature: `scripts/proxmox/monitee-agent.sh` installs the agent on a Proxmox VE host with its own read-only API token and a generated password. Docs [docs/proxmox.md](docs/proxmox.md)
 - Fix: updating a container that adds capabilities keeps them instead of failing with `unknown capability: "CAP_"`.
 - Fix: a container whose image tag now points at another image reports the image it was created from and can be checked and updated again.

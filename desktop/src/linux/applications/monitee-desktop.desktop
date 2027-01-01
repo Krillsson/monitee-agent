@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Monitee Agent
+Comment=Start and stop the Monitee agent and pair it with the app
+Exec=/opt/monitee-desktop/bin/monitee-desktop
+Icon=monitee-desktop
+Categories=System;Monitor;
+Terminal=false

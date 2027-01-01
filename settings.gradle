@@ -5,4 +5,9 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
-rootProject.name = 'sysapi'
+rootProject.name = 'monitee-agent'
+
+include 'sysapi'
+project(':sysapi').projectDir = file('agent')
+include 'desktop'
+include 'common'

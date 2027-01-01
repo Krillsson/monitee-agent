@@ -1,0 +1,188 @@
+import com.netflix.gradle.plugins.deb.Deb
+import com.netflix.gradle.plugins.rpm.Rpm
+import org.redline_rpm.header.Architecture
+import org.redline_rpm.header.Flags
+import org.redline_rpm.header.Os
+
+plugins {
+    id 'org.jetbrains.kotlin.jvm'
+    id 'org.jetbrains.kotlin.plugin.compose'
+    id 'org.jetbrains.kotlin.plugin.serialization'
+    id 'org.jetbrains.compose'
+    id 'com.netflix.nebula.ospackage-base'
+}
+
+repositories {
+    mavenCentral()
+    google()
+}
+
+dependencies {
+    implementation project(':common')
+    implementation compose.desktop.currentOs
+    implementation compose.material3
+    implementation 'dev.nucleusframework:nucleus.core-runtime:3.0.9'
+    implementation 'dev.nucleusframework:nucleus.tray:3.0.9'
+    implementation 'dev.nucleusframework:nucleus.notification-common:3.0.9'
+    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation 'io.nayuki:qrcodegen:1.8.0'
+    testImplementation platform('org.junit:junit-bom:6.1.3')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'org.junit.jupiter:junit-jupiter-params'
+    testImplementation 'io.mockk:mockk:1.13.13'
+    testImplementation 'io.kotest:kotest-assertions-core:5.9.1'
+    testImplementation 'com.squareup.okhttp3:mockwebserver:4.12.0'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21
+    }
+}
+
+java {
+    sourceCompatibility = '21'
+    targetCompatibility = '21'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
+
+sourceSets {
+    preview {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+configurations {
+    previewImplementation.extendsFrom implementation
+}
+
+tasks.register('renderPreviews', JavaExec) {
+    description = 'Renders the status window and tray icon in every state to PNGs in build/previews'
+    classpath = sourceSets.preview.runtimeClasspath
+    mainClass = 'com.krillsson.monitee.desktop.preview.RenderPreviewsKt'
+    def output = layout.buildDirectory.dir('previews')
+    outputs.dir(output)
+    outputs.upToDateWhen { false }
+    argumentProviders.add({ [output.get().asFile.absolutePath] } as CommandLineArgumentProvider)
+    systemProperty 'java.awt.headless', 'true'
+}
+
+tasks.named('processResources') {
+    inputs.property('version', project.version.toString())
+    filesMatching('version.properties') {
+        expand(version: project.version.toString())
+    }
+}
+
+compose.desktop {
+    application {
+        mainClass = 'com.krillsson.monitee.desktop.MainKt'
+        jvmArgs('-Xmx96m', '-XX:+UseSerialGC', '-XX:TieredStopAtLevel=1')
+        nativeDistributions {
+            packageName = 'monitee-desktop'
+            packageVersion = project.version.toString()
+            modules('java.instrument', 'jdk.unsupported')
+            linux {
+                iconFile = file('icons/monitee-desktop.png')
+            }
+            windows {
+                iconFile = file('icons/monitee-desktop.ico')
+            }
+            macOS {
+                iconFile = file('icons/monitee-desktop.icns')
+                bundleID = 'com.krillsson.monitee.desktop'
+                dockName = 'Monitee Agent'
+                minimumSystemVersion = '13.0'
+                infoPlist {
+                    extraKeysRawXml = '<key>LSUIElement</key>\n<true/>'
+                }
+                // macOS refuses a bundle version that starts with 0
+                packageVersion = project.version.toString().replaceFirst(/^0\./, '1.')
+            }
+        }
+    }
+}
+
+def appImage = layout.buildDirectory.dir('compose/binaries/main/app/monitee-desktop')
+
+def macApp = layout.buildDirectory.dir('mac-app')
+
+tasks.register('assembleMacApp', Exec) {
+    description = 'Builds an unsigned Monitee Agent.app with the tray app, the agent and Sparkle'
+    dependsOn 'createDistributable', ':sysapi:macAppAgent'
+    doNotTrackState('the app is put together from scratch every time')
+    executable 'bash'
+    args file('src/macos/assemble-app.sh'),
+            layout.buildDirectory.dir('compose/binaries/main/app/monitee-desktop.app').get().asFile,
+            project(':sysapi').layout.buildDirectory.dir('mac-agent').get().asFile,
+            macApp.get().asFile,
+            project.version.toString()
+}
+
+tasks.register('packageMacDmg', Exec) {
+    description = 'Builds Monitee-Agent-<version>.dmg, signed when MACOS_SIGNING_IDENTITY is set'
+    dependsOn 'assembleMacApp'
+    doNotTrackState('signing and notarizing has to run every time')
+    executable 'bash'
+    args file('src/macos/package-dmg.sh'),
+            new File(macApp.get().asFile, 'Monitee Agent.app'),
+            layout.buildDirectory.dir('dmg').get().asFile
+}
+
+def arm = System.getProperty('os.arch') in ['aarch64', 'arm64']
+
+ospackage {
+    os = Os.LINUX
+    packageName 'monitee-desktop'
+    maintainer 'Krillsson'
+    summary 'Tray app for the Monitee agent'
+    url 'https://github.com/Krillsson/monitee-agent'
+    user 'root'
+    permissionGroup 'root'
+
+    into('/opt/monitee-desktop') {
+        from(appImage)
+    }
+    into('/usr/share/applications') {
+        from('src/linux/applications')
+    }
+    into('/etc/xdg/autostart') {
+        from('src/linux/autostart')
+    }
+    into('/usr/share/polkit-1/rules.d') {
+        from('src/linux/polkit')
+        fileMode 0644
+    }
+    into('/usr/share/icons/hicolor/scalable/apps') {
+        from('icons/monitee-desktop.svg')
+    }
+    [48, 128, 256].each { size ->
+        into("/usr/share/icons/hicolor/${size}x${size}/apps") {
+            from("src/linux/icons/${size}.png") {
+                rename { 'monitee-desktop.png' }
+            }
+        }
+    }
+}
+
+tasks.register('packageDesktopDeb', Deb) {
+    dependsOn 'createDistributable'
+    postInstall file('src/linux/scripts/postinst').text
+    arch = arm ? 'arm64' : 'amd64'
+    requires('sysapi', project.version.toString(), Flags.EQUAL)
+    ['libgl1', 'libx11-6', 'libxext6', 'libxrender1', 'libxtst6', 'libxi6', 'libfreetype6', 'libfontconfig1'].each { requires(it) }
+}
+
+tasks.register('packageDesktopRpm', Rpm) {
+    dependsOn 'createDistributable'
+    postInstall file('src/linux/scripts/postinst').text
+    arch = arm ? Architecture.AARCH64 : Architecture.X86_64
+    requires('sysapi', project.version.toString(), Flags.EQUAL)
+    ['libGL.so.1', 'libX11.so.6', 'libXext.so.6', 'libXrender.so.1', 'libXtst.so.6', 'libXi.so.6', 'libfreetype.so.6', 'libfontconfig.so.1'].each { requires("${it}()(64bit)") }
+}

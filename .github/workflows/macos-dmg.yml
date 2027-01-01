@@ -1,0 +1,123 @@
+name: macOS dmg
+run-name: Build, sign and notarize the macOS dmg
+
+on:
+  workflow_call:
+    inputs:
+      release-tag:
+        description: 'Tag to release, or empty to build the current ref'
+        required: false
+        type: string
+        default: ''
+  workflow_dispatch:
+
+env:
+  CHECKOUT_REF: ${{ inputs.release-tag != '' && format('refs/tags/{0}', inputs.release-tag) || '' }}
+
+permissions:
+  contents: read
+
+# The app is built without any secrets, and the job that has them compiles nothing but small scripts
+jobs:
+  build:
+    name: Build the macOS app
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CHECKOUT_REF }}
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - name: Build the app
+        run: |
+          ./gradlew :desktop:assembleMacApp
+          ditto -c -k --keepParent "desktop/build/mac-app/Monitee Agent.app" app.zip
+      - name: Store the unsigned app
+        uses: actions/upload-artifact@v4
+        with:
+          name: monitee-desktop-macos-unsigned
+          path: app.zip
+          compression-level: 0
+          retention-days: 1
+  sign:
+    name: Build macOS dmg
+    needs: build
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CHECKOUT_REF }}
+          persist-credentials: false
+      - name: Download the unsigned app
+        uses: actions/download-artifact@v4
+        with:
+          name: monitee-desktop-macos-unsigned
+      - name: Unpack the app
+        run: ditto -x -k app.zip app
+      - name: Import the signing certificate and the notary key
+        env:
+          CERTIFICATE: ${{ secrets.MACOS_DEVELOPER_ID_CERTIFICATE }}
+          CERTIFICATE_PASSWORD: ${{ secrets.MACOS_DEVELOPER_ID_CERTIFICATE_PASSWORD }}
+          NOTARY_KEY: ${{ secrets.MACOS_NOTARY_KEY }}
+        run: |
+          if [ -z "$CERTIFICATE" ]; then
+            echo "No signing certificate, the dmg is signed ad hoc and not notarized"
+            exit 0
+          fi
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password=$(openssl rand -base64 24)
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          echo "$CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/certificate.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain"
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          identity=$(security find-identity -v -p codesigning "$keychain" | sed -n 's/.*"\(Developer ID Application: .*\)"/\1/p' | head -n 1)
+          echo "MACOS_SIGNING_IDENTITY=$identity" >> "$GITHUB_ENV"
+          if [ -n "$NOTARY_KEY" ]; then
+            echo "$NOTARY_KEY" > "$RUNNER_TEMP/notary.p8"
+            echo "MACOS_NOTARY_KEY=$RUNNER_TEMP/notary.p8" >> "$GITHUB_ENV"
+          fi
+      - name: Build the dmg
+        env:
+          MACOS_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+          MACOS_NOTARY_ISSUER: ${{ secrets.MACOS_NOTARY_ISSUER }}
+        run: desktop/src/macos/package-dmg.sh "app/Monitee Agent.app" desktop/build/dmg
+      - name: Smoke test the agent from the dmg
+        run: |
+          mount=$(hdiutil attach -nobrowse -readonly desktop/build/dmg/*.dmg | tail -n 1 | cut -f3-)
+          helper="$mount/Monitee Agent.app/Contents/MacOS/monitee-agent-helper"
+          echo "Daemon status: $("$helper" status)"
+          if [ -n "${MACOS_NOTARY_KEY:-}" ]; then
+            spctl --assess --type execute --verbose=4 "$mount/Monitee Agent.app"
+          fi
+          sudo "$helper" run-agent &
+          sleep 5
+          ./.github/smoke-test-launcher.sh /Library/Logs/monitee-agent/launcher.log jvm
+          sudo pkill -f "Monitee Agent.app/Contents/runtime" || true
+          sleep 2
+          hdiutil detach "$mount" || hdiutil detach -force "$mount"
+      - name: Write the update feed
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.MACOS_SPARKLE_PRIVATE_KEY }}
+          RELEASE_TAG: ${{ inputs.release-tag }}
+        run: |
+          if [ -z "$SPARKLE_PRIVATE_KEY" ] && [ -z "$RELEASE_TAG" ]; then
+            echo "No Sparkle key, the dmg has no update feed"
+            exit 0
+          fi
+          version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "app/Monitee Agent.app/Contents/Info.plist")
+          .github/release-notes.sh "$version" > release-notes.md
+          desktop/src/macos/sparkle/appcast.sh "app/Monitee Agent.app" desktop/build/dmg/*.dmg release-notes.md desktop/build/dmg/appcast.xml
+      - name: Store the dmg
+        uses: actions/upload-artifact@v4
+        with:
+          name: monitee-desktop-macos
+          path: |
+            desktop/build/dmg/*.dmg
+            desktop/build/dmg/appcast.xml

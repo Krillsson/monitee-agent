@@ -1,0 +1,67 @@
+system/com.apple.cfprefsd.xpc.daemon = {
+	active count = 2
+	path = /System/Library/LaunchDaemons/com.apple.cfprefsd.xpc.daemon.plist
+	type = LaunchDaemon
+	state = running
+
+	program = /usr/sbin/cfprefsd
+	arguments = {
+		/usr/sbin/cfprefsd
+		daemon
+	}
+
+	default environment = {
+		PATH => /usr/bin:/bin:/usr/sbin:/sbin
+	}
+
+	environment = {
+		MallocSpaceEfficient => 1
+		XPC_SERVICE_NAME => com.apple.cfprefsd.xpc.daemon
+	}
+
+	domain = system
+	minimum runtime = 10
+	base minimum runtime = 10
+	exit timeout = 5
+	runs = 1
+	pid = 160
+	immediate reason = ipc (mach)
+	forks = 0
+	execs = 1
+	initialized = 1
+	trampolined = 1
+	started suspended = 0
+	proxy started suspended = 0
+	last exit code = (never exited)
+
+	endpoints = {
+		"com.apple.cfprefsd.daemon" = {
+			port = 0x10203
+			active = 1
+			managed = 1
+			reset = 0
+			hide = 0
+			watching = 0
+		}
+	}
+
+	spawn type = adaptive (6)
+	jetsam priority = 40
+	jetsam memory limit (active, soft) = 100 MB
+	jetsam memory limit (inactive, soft) = 100 MB
+	jetsamproperties category = daemon
+	jetsam thread limit = 32
+	cpumon = default
+	resource limits = {
+		maxfiles (soft) => 512
+		maxfiles (hard) => 512
+	}
+
+	exponential throttling grace limit = 10
+	probabilistic guard malloc policy = {
+		activation rate = 1/1000
+		sample rate = 1/0
+	}
+
+	properties = supports transactions | inferred program | system service | exponential throttling | tle system
+}

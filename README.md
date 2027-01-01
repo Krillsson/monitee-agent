@@ -66,6 +66,7 @@ Monitee is two pieces: the app on your phone, and an agent you run on the server
 - [Deb package](docs/deb-package.md)
 - [Command line](docs/command-line.md)
 - [Windows setup.exe](docs/windows-setup-exe.md)
+- [macOS dmg](docs/macos-dmg.md)
 
 ### 2. Add the server in the app
 
@@ -97,7 +98,7 @@ It publishes and monitors values from [OSHI](https://github.com/oshi/oshi) with 
 
 ### GraphQL
 
-GraphQL is available through the `/graphql` endpoint. Checkout the [schema](src/main/resources/graphql). There's also a set of sample queries in the [sample-queries](src/dist/sample-queries) directory
+GraphQL is available through the `/graphql` endpoint. Checkout the [schema](agent/src/main/resources/graphql). There's also a set of sample queries in the [sample-queries](agent/src/dist/sample-queries) directory
 
 A GraphQL playground for trying out the API is available at `<IP>:8080/graphiql`. If you don't want to expose it, turn it off in _application.properties_:
 
@@ -111,7 +112,7 @@ Setup
 git clone [this repo] monitee-agent
 ```
 ```sh
-./gradlew run
+./gradlew :sysapi:run
 ```
 
 License
