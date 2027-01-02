@@ -64,6 +64,7 @@ Monitee is two pieces: the app on your phone, and an agent you run on the server
 - [Proxmox VE host](docs/proxmox.md)
 - [Home Assistant](docs/home-assistant.md)
 - [Deb package](docs/deb-package.md)
+- [Linux desktop](docs/linux-desktop.md)
 - [Command line](docs/command-line.md)
 - [Windows setup.exe](docs/windows-setup-exe.md)
 - [macOS dmg](docs/macos-dmg.md)
